@@ -22,10 +22,10 @@ SEED_PAGES = [
         "FrontPage",
         """[목차]
 == 개요 ==
-'''아텔리에 위키(ATELIER WIKI)'''는 [[아텔리에 시티]]의 공식 위키 백과사전입니다.
+'''FOLIO (폴리오)'''는 [[아텔리에 시티]]의 공식 위키 백과사전입니다.
 도시의 입법·사법·행정·대학·경제·문화 전반의 사건과 인물, 제도를 자유롭게 기록하고 토론할 수 있습니다. ~~물론 나무위키 감성 취소선 드립도 환영합니다.~~
 
- * 상단 '''로그인''' 메뉴에서 '''🪪 ONEID 통합 로그인'''으로 바로 접속해 문서를 작성·편집할 수 있습니다.
+ * 상단 '''로그인''' 메뉴에서 '''ONEID 통합 로그인'''으로 바로 접속해 문서를 작성·편집할 수 있습니다.
 
 == 주요 문서 ==
  * [[아텔리에 시티]] — 도시 생태계 총람
@@ -229,11 +229,16 @@ def seed_initial_wiki():
         # Set wiki name & default skin & ACL if not yet seeded
         cur.execute("SELECT data FROM other WHERE name = 'name' LIMIT 1")
         name_row = cur.fetchone()
-        if not name_row or name_row[0] in ("", "wiki", "Wiki"):
+        if not name_row or name_row[0] in ("", "wiki", "Wiki", "아텔리에 위키"):
             cur.execute("DELETE FROM other WHERE name IN ('name', 'frontpage', 'skin')")
-            cur.execute("INSERT INTO other (name, data, coverage) VALUES ('name', '아텔리에 위키', '')")
+            cur.execute("INSERT INTO other (name, data, coverage) VALUES ('name', 'FOLIO', '')")
             cur.execute("INSERT INTO other (name, data, coverage) VALUES ('frontpage', 'FrontPage', '')")
             cur.execute("INSERT INTO other (name, data, coverage) VALUES ('skin', 'ringo', '')")
+
+        cur.execute(
+            "UPDATE data SET data = ? WHERE title = 'FrontPage' AND data LIKE '%아텔리에 위키%'",
+            (SEED_PAGES[0][1],),
+        )
 
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         inserted = 0
