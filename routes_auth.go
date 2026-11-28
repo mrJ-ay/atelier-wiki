@@ -15,16 +15,6 @@ func Register_auth_routes(r *gin.Engine) {
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
-	r.GET("/login/oneid", func(c *gin.Context) {
-		route_data := route.View_login_oneid(Make_route_config(c))
-		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
-	})
-
-	r.GET("/login/oneid/callback", func(c *gin.Context) {
-		route_data := route.View_login_oneid_callback(Make_route_config(c), c.Query("code"), c.Query("state"))
-		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
-	})
-
 	r.GET("/register", func(c *gin.Context) {
 		route_data := route.View_login_register(Make_route_config(c))
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))

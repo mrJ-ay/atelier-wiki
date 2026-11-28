@@ -27,8 +27,6 @@ func View_login_login(config tool.Config) string {
             <hr class="main_hr">
             `+tool.Get_captcha_ui(db, config)+`
             <button class="__ON_BUTTON__" type="submit">`+tool.Get_language(db, "login", true)+`</button>
-            <hr class="main_hr">
-            <a class="__ON_BUTTON__" href="/login/oneid" style="display:inline-block;text-decoration:none;text-align:center;">🪪 ONEID 통합 로그인</a>
             `+tool.Get_http_warning(db)+`
         </form>`,
 		[]any{},
