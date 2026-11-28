@@ -11,46 +11,32 @@ import (
 
 func Register_auth_routes(r *gin.Engine) {
 	r.GET("/login", func(c *gin.Context) {
-		route_data := route.View_login_login(Make_route_config(c))
+		route_data := route.View_login_oneid(Make_route_config(c))
+		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
+	})
+
+	r.GET("/login/oneid", func(c *gin.Context) {
+		route_data := route.View_login_oneid(Make_route_config(c))
+		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
+	})
+
+	r.GET("/login/oneid/callback", func(c *gin.Context) {
+		route_data := route.View_login_oneid_callback(Make_route_config(c), c.Query("code"), c.Query("state"))
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
 	r.GET("/register", func(c *gin.Context) {
-		route_data := route.View_login_register(Make_route_config(c))
+		route_data := route.View_login_oneid(Make_route_config(c))
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
 	r.POST("/register", func(c *gin.Context) {
-		password := c.PostForm("password")
-		if password == "" {
-			password = c.PostForm("pw")
-		}
-		password_check := c.PostForm("password_check")
-		if password_check == "" {
-			password_check = c.PostForm("pw2")
-		}
-		route_data := route.View_login_register_post_full(
-			Make_route_config(c),
-			c.PostForm("id"),
-			password,
-			password_check,
-			Captcha_response_internal(c),
-			c.PostForm("invite"),
-		)
+		route_data := route.View_login_oneid(Make_route_config(c))
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
 	r.POST("/login", func(c *gin.Context) {
-		password := c.PostForm("password")
-		if password == "" {
-			password = c.PostForm("pw")
-		}
-		route_data := route.View_login_login_post_full(
-			Make_route_config(c),
-			c.PostForm("id"),
-			password,
-			Captcha_response_internal(c),
-		)
+		route_data := route.View_login_oneid(Make_route_config(c))
 		Write_data(c, http.StatusOK, "text/html; charset=utf-8", []byte(route_data))
 	})
 
