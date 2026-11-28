@@ -96,3 +96,15 @@ button.search_button#search:hover {
     --namu-border: #483a31;
     --namu-ink: #f0e5da;
 }
+
+:root {
+    --namu-mint: #9bb0ff;
+    --namu-mint-dark: #c1ceff;
+    --namu-header: #111a2c;
+    --namu-bg: #0d1320;
+    --namu-card: #151e30;
+    --namu-soft: #1b2740;
+    --namu-hover: #263758;
+    --namu-border: #2c3b56;
+    --namu-ink: #edf2ff;
+}
