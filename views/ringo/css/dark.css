@@ -108,3 +108,7 @@ button.search_button#search:hover {
     --namu-border: #2c3b56;
     --namu-ink: #edf2ff;
 }
+
+:root {
+    --namu-header-hover: #243555;
+}
