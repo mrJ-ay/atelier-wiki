@@ -436,20 +436,23 @@ a:hover {
     --namu-mint-dark: #008275;
     --namu-bg: #f4f6f8;
     --namu-card: #ffffff;
+    --namu-soft: #fafbfc;
+    --namu-hover: #eefaf8;
     --namu-border: #e1e5eb;
     --namu-ink: #1f242d;
 }
 
 html {
     background: var(--namu-bg) !important;
+    color: var(--namu-ink) !important;
 }
 
 body {
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important;
     font-size: 15px !important;
     line-height: 1.72 !important;
-    color: var(--namu-ink);
-    background: var(--namu-bg);
+    color: var(--namu-ink) !important;
+    background: var(--namu-bg) !important;
 }
 
 header#main {
@@ -480,7 +483,12 @@ header a#logo:hover,
 }
 
 header#main input.search,
-.__ON_INPUT__ {
+.__ON_INPUT__,
+input,
+textarea,
+select {
+    background: var(--namu-card) !important;
+    color: var(--namu-ink) !important;
     border: 1px solid var(--namu-border) !important;
     border-radius: 8px !important;
     padding: 8px 12px !important;
@@ -503,10 +511,10 @@ header#main input.search {
 }
 
 .top_cel_in {
-    background: #fff !important;
+    background: var(--namu-card) !important;
     border: 1px solid var(--namu-border) !important;
     border-radius: 12px !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16) !important;
     overflow: hidden;
 }
 
@@ -516,12 +524,13 @@ header#main input.search {
 }
 
 .top_cel_in a:hover {
-    background: #eefaf8 !important;
-    color: var(--namu-mint-dark) !important;
+    background: var(--namu-hover) !important;
+    color: var(--namu-mint) !important;
 }
 
 article.main {
     background: var(--namu-card) !important;
+    color: var(--namu-ink) !important;
     border: 1px solid var(--namu-border) !important;
     border-radius: 14px !important;
     box-shadow: 0 2px 12px rgba(20, 30, 50, 0.04) !important;
@@ -568,7 +577,7 @@ a.menu_item_link {
     padding: 5px 12px !important;
     border: 1px solid var(--namu-border) !important;
     border-radius: 8px !important;
-    background: #fafbfc !important;
+    background: var(--namu-soft) !important;
     color: var(--namu-ink) !important;
     font-size: 13px !important;
     font-weight: 600 !important;
@@ -577,8 +586,8 @@ a.menu_item_link {
 
 a.menu_item_link:hover {
     border-color: var(--namu-mint) !important;
-    color: var(--namu-mint-dark) !important;
-    background: #eefaf8 !important;
+    color: var(--namu-mint) !important;
+    background: var(--namu-hover) !important;
 }
 
 .__ON_BUTTON__ {
@@ -599,6 +608,7 @@ a.menu_item_link:hover {
 
 aside.do_fixed {
     background: var(--namu-card) !important;
+    color: var(--namu-ink) !important;
     border: 1px solid var(--namu-border) !important;
     border-radius: 14px !important;
     box-shadow: 0 2px 12px rgba(20, 30, 50, 0.04) !important;
@@ -610,17 +620,19 @@ button.side_button {
     font-size: 13px !important;
     padding: 10px 6px !important;
     border-bottom: 2px solid var(--namu-border) !important;
-    background: #fafbfc !important;
+    background: var(--namu-soft) !important;
+    color: var(--namu-ink) !important;
 }
 
 button.side_button.selected {
-    color: var(--namu-mint-dark) !important;
+    color: var(--namu-mint) !important;
     border-bottom-color: var(--namu-mint) !important;
-    background: #fff !important;
+    background: var(--namu-card) !important;
 }
 
 #toc {
-    background: #fafbfc !important;
+    background: var(--namu-soft) !important;
+    color: var(--namu-ink) !important;
     border: 1px solid var(--namu-border) !important;
     border-radius: 10px !important;
     padding: 14px 18px !important;

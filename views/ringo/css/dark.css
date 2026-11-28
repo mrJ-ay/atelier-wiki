@@ -73,3 +73,14 @@ button.search_button#search:hover {
 #opennamu_save_button {
     background: #325a56;
 }
+
+:root {
+    --namu-mint: #008275;
+    --namu-mint-dark: #00665c;
+    --namu-bg: #111318;
+    --namu-card: #1a1d24;
+    --namu-soft: #222630;
+    --namu-hover: #1e2d2b;
+    --namu-border: #2e3440;
+    --namu-ink: #e8ecf2;
+}
