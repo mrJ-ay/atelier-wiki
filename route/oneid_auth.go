@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
+	stdjson "encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -87,7 +87,7 @@ func View_login_oneid_callback(config tool.Config, code string, state string) st
 		return tool.Get_redirect("/login")
 	}
 
-	tokenReqBody, _ := json.Marshal(map[string]string{
+	tokenReqBody, _ := stdjson.Marshal(map[string]string{
 		"grant_type":    "authorization_code",
 		"code":          code,
 		"client_id":     oneidClientID(),
@@ -106,7 +106,7 @@ func View_login_oneid_callback(config tool.Config, code string, state string) st
 	var tokenData struct {
 		AccessToken string `json:"access_token"`
 	}
-	if tokenResp.StatusCode != http.StatusOK || json.Unmarshal(tokenRaw, &tokenData) != nil || tokenData.AccessToken == "" {
+	if tokenResp.StatusCode != http.StatusOK || stdjson.Unmarshal(tokenRaw, &tokenData) != nil || tokenData.AccessToken == "" {
 		return tool.Get_redirect("/login")
 	}
 
@@ -126,7 +126,7 @@ func View_login_oneid_callback(config tool.Config, code string, state string) st
 		Role     string `json:"role"`
 		IsAdmin  bool   `json:"is_admin"`
 	}
-	if meResp.StatusCode != http.StatusOK || json.Unmarshal(meRaw, &me) != nil || me.Username == "" {
+	if meResp.StatusCode != http.StatusOK || stdjson.Unmarshal(meRaw, &me) != nil || me.Username == "" {
 		return tool.Get_redirect("/login")
 	}
 
