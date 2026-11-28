@@ -13,7 +13,7 @@
         <script defer src="/views/ringo/js/main.js.cache_v3"></script>
         <script defer src="/views/ringo/js/sidebar.js.cache_v7"></script>
         <script defer src="/views/ringo/js/skin_set.js.cache_v10"></script>
-        <link rel="stylesheet" href="/views/ringo/css/main.css.cache_v15">
+        <link rel="stylesheet" href="/views/ringo/css/main.css.cache_v16">
         {% if main_head_dark != '' %}
             {{main_head_dark|safe}}
             <link rel="stylesheet" href="/views/ringo/css/dark.css.cache_v4">
@@ -251,17 +251,17 @@
         </aside>
         <div id="nav_bar">
             <div id="go_top">
-                <a href="#main">
+                <a href="#main" aria-label="{{'top'|load_lang}}" title="{{'top'|load_lang}}">
                     <span class="iconify" data-icon="ic:baseline-arrow-upward" data-inline="true"></span>
                 </a>
             </div>
             <div id="go_bottom">
-                <a href="#footer">
+                <a href="#footer" aria-label="{{'bottom'|load_lang}}" title="{{'bottom'|load_lang}}">
                     <span class="iconify" data-icon="ic:baseline-arrow-downward" data-inline="true"></span>
                 </a>
             </div>
             <div id="go_toc">
-                <a href="#toc">
+                <a href="#toc" aria-label="{{'toc'|load_lang}}" title="{{'toc'|load_lang}}">
                     <span class="iconify" data-icon="ic:baseline-list" data-inline="true"></span>
                 </a>
             </div>

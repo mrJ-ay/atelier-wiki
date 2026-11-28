@@ -68,8 +68,8 @@ func View_main_search(config tool.Config, keyword string, num string, search_typ
 	if data_api_exist_in == "" {
 		data_html += `
         <div style="margin:14px 0;padding:16px 18px;border:1px solid var(--namu-border, #e1e5eb);border-radius:12px;background:var(--namu-soft, #fafbfc);">
-            <div style="font-weight:700;margin-bottom:10px;">찾으시는 '<strong>` + tool.HTML_escape(keyword) + `</strong>' 문서가 존재하지 않습니다.</div>
-            <a class="__ON_BUTTON__" href="/edit/` + tool.Url_parser(keyword) + `" style="display:inline-block;text-decoration:none;">✏️ '` + tool.HTML_escape(keyword) + `' 문서 추가하기</a>
+            <div style="font-weight:700;margin-bottom:10px;">` + strings.ReplaceAll(tool.Get_language(db, "search_document_not_exist", true), "{{document}}", tool.HTML_escape(keyword)) + `</div>
+            <a class="__ON_BUTTON__" href="/edit/` + tool.Url_parser(keyword) + `" style="display:inline-block;text-decoration:none;">✏️ ` + strings.ReplaceAll(tool.Get_language(db, "search_document_add", true), "{{document}}", tool.HTML_escape(keyword)) + `</a>
         </div>
     `
 	} else {

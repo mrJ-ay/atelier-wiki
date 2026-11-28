@@ -105,6 +105,8 @@
     "user_name": "ユーザー名",
     "search": "検索",
     "search_no_result": "検索結果がありません。",
+    "search_document_not_exist": "お探しの「{{document}}」という文書は存在しません。",
+    "search_document_add": "「{{document}}」文書を作成",
     "local_ai": "AI",
     "ai_requirement": "Ollamaを使用するにはOllamaとモデルをインストールして起動する必要があります。OpenAIまたはGoogle Geminiを使用するには外部APIとAPIキーを設定してください。",
     "ai_external_warning": "OpenAIまたはGoogle Geminiを使用すると、質問と参考文書の一部がサービスへ送信される場合があります。",
