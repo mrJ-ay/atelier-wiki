@@ -838,3 +838,50 @@ select:focus-visible {
     border-color: var(--namu-mint) !important;
     box-shadow: 0 0 0 3px rgba(79, 104, 212, .18) !important;
 }
+
+/* Keep the header controls on one continuous surface */
+:root {
+    --namu-header-hover: #263b67;
+}
+header#main {
+    background: var(--namu-header) !important;
+}
+header#main a,
+header#main a#logo,
+header#main .top_cel > a {
+    background: transparent !important;
+}
+header#main a#logo,
+header#main .top_cel > a {
+    border-radius: 8px;
+    transition: background-color .15s ease, color .15s ease;
+}
+header#main .top_cel > a {
+    height: 44px;
+    line-height: 44px;
+    margin: 4px 2px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+header#main a#logo {
+    border-right: 1px solid rgba(255, 255, 255, .12);
+    margin-right: 8px;
+}
+header#main a#logo:hover,
+header#main .top_cel > a:hover {
+    background: var(--namu-header-hover) !important;
+}
+header#main button.search_button,
+header#main button.search_button#goto,
+header#main button.search_button#search {
+    background: transparent !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: 8px;
+    margin-left: 2px;
+}
+header#main button.search_button:hover,
+header#main button.search_button#goto:hover,
+header#main button.search_button#search:hover {
+    background: var(--namu-header-hover) !important;
+}
