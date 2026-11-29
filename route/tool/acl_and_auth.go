@@ -1032,6 +1032,11 @@ func Check_acl(db *sql.DB, name string, topic_number string, tool string, ip str
 	if !auth_info["site_view"] {
 		return false
 	}
+	if Admin_only_document(name) && Arr_in_str([]string{"document_edit", "document_move", "document_delete"}, tool) {
+		if !Auth_is_admin(auth_info) {
+			return false
+		}
+	}
 	if tool == "topic_view" {
 		return auth_info["bbs_view"]
 	}
@@ -1470,4 +1475,27 @@ func Check_acl(db *sql.DB, name string, topic_number string, tool string, ip str
 	}
 
 	return false
+}
+
+
+var admin_only_document_list = []string{
+	"대문",
+	"아텔리에 시티",
+	"ATELIER J",
+	"ONE BANK",
+	"AGORA",
+	"CURIA",
+	"VERITAS 아텔리에 국립대학교",
+	"AXIS",
+	"KINECTA",
+	"ONEID",
+	"ЦНИИ-1 중앙인민수감교화소",
+}
+
+func Admin_only_document(name string) bool {
+	return Arr_in_str(admin_only_document_list, name)
+}
+
+func Auth_is_admin(auth_info map[string]bool) bool {
+	return auth_info["acl"] || auth_info["group:owner"] || auth_info["group:admin"]
 }
