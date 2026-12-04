@@ -41,7 +41,7 @@ func View_edit_page(db *sql.DB, config tool.Config, doc_name string, load_doc_na
 
 	editor_top_text := ""
 	if load_doc_name == "" {
-		editor_top_text += `<div class="namu_edit_top_actions"><a class="namu_meta_pill" href="/manager/15/` + tool.Url_parser(doc_name) + `">📥 ` + tool.Get_language(db, "load", true) + `</a></div>`
+		editor_top_text += `<div class="namu_edit_top_actions"><a class="namu_meta_pill" href="/manager/15/` + tool.Url_parser(doc_name) + `">` + tool.Get_language(db, "load", true) + `</a></div>`
 	}
 
 	revision := tool.Get_document_revision(db, doc_name)

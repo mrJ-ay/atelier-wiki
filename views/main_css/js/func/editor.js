@@ -544,7 +544,7 @@ function namu_inline_to_html(line) {
     // Underline __...__
     out = out.replace(/__(.+?)__/g, '<u>$1</u>');
     // Categories [[분류:...]]
-    out = out.replace(/\[\[분류:([^\]]+)\]\]/g, '<span class="namu_vis_cat" data-wiki-cat="$1">🏷️ 분류: $1</span>');
+    out = out.replace(/\[\[분류:([^\]]+)\]\]/g, '<span class="namu_vis_cat" data-wiki-cat="$1">분류: $1</span>');
     // Images [[file:name]] or [[파일:name]]
     out = out.replace(/\[\[(?:file|파일):([^\]|]+)(?:\|[^\]]*)?\]\]/gi, function (_, fname) {
         const clean = fname.trim();
@@ -637,14 +637,14 @@ function namu_markup_to_html(markup) {
 
         // TOC macro [목차] / [tableofcontents]
         if (/^\s*\[(?:목차|tableofcontents)\]\s*$/i.test(line)) {
-            html.push(`<div class="namu_vis_macro" data-raw-macro="${namu_escape_html(line.trim())}" contenteditable="false">📑 목차 (자동 생성)</div>`);
+            html.push(`<div class="namu_vis_macro" data-raw-macro="${namu_escape_html(line.trim())}" contenteditable="false">목차 (자동 생성)</div>`);
             i++;
             continue;
         }
 
         // Include macro [include(...)]
         if (/^\s*\[include\([^\]]+\)\]\s*$/i.test(line)) {
-            html.push(`<div class="namu_vis_macro" data-raw-macro="${namu_escape_html(line.trim())}" contenteditable="false">🧩 ${namu_escape_html(line.trim())}</div>`);
+            html.push(`<div class="namu_vis_macro" data-raw-macro="${namu_escape_html(line.trim())}" contenteditable="false">${namu_escape_html(line.trim())}</div>`);
             i++;
             continue;
         }
@@ -1194,25 +1194,25 @@ function namu_update_context_bar() {
     const tag = block.tagName.toUpperCase();
     if (tag === 'TABLE') {
         bar.innerHTML = `
-            <span class="namu_ctx_label">📊 표 편집</span>
-            <button type="button" class="namu_tool_btn" onclick="namu_table_op('add_row');">+행 추가</button>
-            <button type="button" class="namu_tool_btn" onclick="namu_table_op('del_row');">-행 삭제</button>
-            <button type="button" class="namu_tool_btn" onclick="namu_table_op('add_col');">+열 추가</button>
-            <button type="button" class="namu_tool_btn" onclick="namu_table_op('del_col');">-열 삭제</button>
-            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_table_op('delete_table');">🗑️ 표 삭제</button>
+            <span class="namu_ctx_label">표 편집</span>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('add_row');">+행</button>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('del_row');">-행</button>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('add_col');">+열</button>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('del_col');">-열</button>
+            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_table_op('delete_table');">표 삭제</button>
         `;
         bar.style.display = 'flex';
     } else if (tag === 'IMG') {
         bar.innerHTML = `
-            <span class="namu_ctx_label">🖼️ 이미지 (${namu_escape_html(block.dataset.wikiFile || '')})</span>
-            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_delete_current_block();">🗑️ 이미지 삭제</button>
+            <span class="namu_ctx_label">이미지 (${namu_escape_html(block.dataset.wikiFile || '')})</span>
+            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_delete_current_block();">이미지 삭제</button>
         `;
         bar.style.display = 'flex';
     } else if (tag === 'PRE' || tag === 'BLOCKQUOTE' || tag === 'UL' || tag === 'OL') {
-        const labelMap = { PRE: '💻 코드 블록', BLOCKQUOTE: '❝ 인용구', UL: '• 목록', OL: '• 목록' };
+        const labelMap = { PRE: '코드 블록', BLOCKQUOTE: '인용구', UL: '목록', OL: '목록' };
         bar.innerHTML = `
             <span class="namu_ctx_label">${labelMap[tag] || '블록'}</span>
-            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_delete_current_block();">🗑️ 삭제</button>
+            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_delete_current_block();">삭제</button>
         `;
         bar.style.display = 'flex';
     } else {

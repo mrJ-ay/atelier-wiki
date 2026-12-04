@@ -286,7 +286,7 @@ func Get_redirect_target(data string) (string, bool) {
 }
 
 func Cache_v() string {
-	return ".cache_v303"
+	return ".cache_v304"
 }
 
 func Get_wiki_css(data []any, cookies string) []any {
@@ -599,8 +599,8 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 
 	monaco_editor_top += `
         <div class="namu_editor_meta_left">
-            <a class="namu_meta_pill" href="javascript:opennamu_do_editor_temp_save();">💾 ` + Get_language(db, "load_temp_save", true) + `</a>
-            <a class="namu_meta_pill" href="javascript:opennamu_do_editor_temp_save_load();">📂 ` + Get_language(db, "load_temp_save_load", true) + `</a>
+            <a class="namu_meta_pill" href="javascript:opennamu_do_editor_temp_save();">` + Get_language(db, "load_temp_save", true) + `</a>
+            <a class="namu_meta_pill" href="javascript:opennamu_do_editor_temp_save_load();">` + Get_language(db, "load_temp_save_load", true) + `</a>
         </div>
     `
 
@@ -667,9 +667,9 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 
 	namu_mode_tabs := `
         <div class="namu_mode_tabs">
-            <button type="button" class="namu_mode_tab active" data-mode="visual" onclick="namu_set_mode('visual');">✨ 비주얼 편집</button>
-            <button type="button" class="namu_mode_tab" data-mode="raw" onclick="namu_set_mode('raw');">&lt;/&gt; RAW 편집</button>
-            <button type="button" id="namu_live_toggle_btn" class="namu_mode_tab" onclick="namu_toggle_live_preview();">👁️ 실시간 확인</button>
+            <button type="button" class="namu_mode_tab active" data-mode="visual" onclick="namu_set_mode('visual');">비주얼 편집</button>
+            <button type="button" class="namu_mode_tab" data-mode="raw" onclick="namu_set_mode('raw');">RAW 편집</button>
+            <button type="button" id="namu_live_toggle_btn" class="namu_mode_tab" onclick="namu_toggle_live_preview();">실시간 미리보기</button>
         </div>
     `
 
@@ -679,22 +679,22 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
             <button type="button" class="namu_tool_btn" title="기울임" onclick="namu_toolbar_action('italic');"><i>I</i></button>
             <button type="button" class="namu_tool_btn" title="취소선" onclick="namu_toolbar_action('strike');"><s>S</s></button>
             <button type="button" class="namu_tool_btn" title="밑줄" onclick="namu_toolbar_action('underline');"><u>U</u></button>
-            <button type="button" class="namu_tool_btn" title="선택 영역 서식 지우기" onclick="namu_toolbar_action('clear_format');">🧹 서식지움</button>
+            <button type="button" class="namu_tool_btn" title="선택 영역 서식 지우기" onclick="namu_toolbar_action('clear_format');">서식 지우기</button>
             <span class="namu_tool_sep"></span>
             <button type="button" class="namu_tool_btn" title="본문" onclick="namu_toolbar_action('p');">본문</button>
             <button type="button" class="namu_tool_btn" title="큰 문단 제목" onclick="namu_toolbar_action('h2');">H2</button>
             <button type="button" class="namu_tool_btn" title="작은 문단 제목" onclick="namu_toolbar_action('h3');">H3</button>
-            <button type="button" class="namu_tool_btn" title="문서 링크" onclick="namu_toolbar_action('link');">🔗 링크</button>
-            <button type="button" class="namu_tool_btn" title="각주" onclick="namu_toolbar_action('footnote');">📌 각주</button>
-            <button type="button" class="namu_tool_btn" title="이미지 업로드/삽입" onclick="namu_trigger_image_upload();">🖼️ 이미지</button>
+            <button type="button" class="namu_tool_btn" title="문서 링크" onclick="namu_toolbar_action('link');">링크</button>
+            <button type="button" class="namu_tool_btn" title="각주" onclick="namu_toolbar_action('footnote');">각주</button>
+            <button type="button" class="namu_tool_btn" title="이미지 업로드/삽입" onclick="namu_trigger_image_upload();">이미지</button>
             <span class="namu_tool_sep"></span>
-            <button type="button" class="namu_tool_btn" title="글머리 목록" onclick="namu_toolbar_action('ul');">• 목록</button>
-            <button type="button" class="namu_tool_btn" title="표 삽입" onclick="namu_toolbar_action('table');">📊 표</button>
-            <button type="button" class="namu_tool_btn" title="코드 블록" onclick="namu_toolbar_action('code');">💻 코드</button>
-            <button type="button" class="namu_tool_btn" title="인용구" onclick="namu_toolbar_action('quote');">❝ 인용</button>
-            <button type="button" class="namu_tool_btn" title="구분선" onclick="namu_toolbar_action('hr');">―</button>
+            <button type="button" class="namu_tool_btn" title="글머리 목록" onclick="namu_toolbar_action('ul');">목록</button>
+            <button type="button" class="namu_tool_btn" title="표 삽입" onclick="namu_toolbar_action('table');">표</button>
+            <button type="button" class="namu_tool_btn" title="코드 블록" onclick="namu_toolbar_action('code');">코드</button>
+            <button type="button" class="namu_tool_btn" title="인용구" onclick="namu_toolbar_action('quote');">인용</button>
+            <button type="button" class="namu_tool_btn" title="구분선" onclick="namu_toolbar_action('hr');">구분선</button>
             <span class="namu_tool_sep"></span>
-            <button type="button" class="namu_tool_btn namu_tool_danger" title="현재 커서 위치의 표/이미지/코드/인용/구분선 삭제" onclick="namu_toolbar_action('delete_block');">🗑️ 블록삭제</button>
+            <button type="button" class="namu_tool_btn namu_tool_danger" title="현재 커서 위치의 표/이미지/코드/인용/구분선 삭제" onclick="namu_toolbar_action('delete_block');">블록 삭제</button>
         </div>
         <div id="namu_vis_context_bar" class="namu_vis_context_bar" style="display: none;"></div>
         <input type="file" id="namu_image_file_input" accept="image/*" style="display: none;">
@@ -740,11 +740,11 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
             ` + editor_top + `
 
             <div class="namu_editor_body">
-                <div id="namu_visual_editor" class="namu_visual_editor" contenteditable="true" data-placeholder="여기에 바로 글을 작성하세요! (위 버튼으로 굵게, 문단, 표, 링크를 코드 없이 넣을 수 있습니다)"></div>
+                <div id="namu_visual_editor" class="namu_visual_editor" contenteditable="true" data-placeholder="내용을 입력하세요."></div>
                 <div id="opennamu_monaco_editor" class="` + textarea_size + `" ` + editor_display[1] + `></div>
                 <textarea id="opennamu_edit_textarea" class="` + textarea_size + ` __ON_TEXTAREA__" ` + editor_display[0] + ` name="content" placeholder="` + HTML_escape(help_text) + `">` + HTML_escape(data) + `</textarea>
                 <div id="namu_live_preview_pane" class="namu_live_preview_pane" style="display: none;">
-                    <div class="namu_live_preview_badge">⚡ 실시간 미리보기</div>
+                    <div class="namu_live_preview_badge">실시간 미리보기</div>
                     <div id="namu_live_preview_content" class="namu_live_preview_content"></div>
                 </div>
             </div>
