@@ -1312,5 +1312,52 @@ header#main button.search_button#search:hover {
     box-shadow: 0 0 0 3px rgba(79, 104, 212, 0.25);
 }
 
+.namu_visual_editor details.namu_vis_folding {
+    margin: 10px 0;
+    border: 1px solid var(--namu-border);
+    border-radius: 8px;
+    background: var(--namu-soft);
+    padding: 8px 12px;
+}
+
+.namu_visual_editor details.namu_vis_folding > summary {
+    font-weight: 700;
+    color: var(--namu-mint);
+    cursor: pointer;
+}
+
+.namu_visual_editor .namu_vis_wiki_box {
+    margin: 10px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--namu-border);
+    border-radius: 8px;
+    background: var(--namu-soft);
+}
+
+.namu_visual_editor .namu_vis_macro {
+    display: inline-block;
+    margin: 6px 4px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--namu-hover);
+    border: 1px dashed var(--namu-mint);
+    color: var(--namu-mint);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.namu_visual_editor .namu_vis_cat {
+    display: inline-block;
+    margin: 2px 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--namu-hover);
+    border: 1px solid var(--namu-border);
+    color: var(--namu-mint);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
 
 

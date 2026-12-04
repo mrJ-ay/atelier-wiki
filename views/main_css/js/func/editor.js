@@ -529,15 +529,23 @@ function namu_escape_html(str) {
 
 function namu_inline_to_html(line) {
     let out = namu_escape_html(line);
+    // [br]
+    out = out.replace(/\[br\]/gi, '<br data-namu-br="1">');
+    // Color & size spans {{{#hex text}}} / {{{+1 text}}}
+    out = out.replace(/\{\{\{(#[0-9a-fA-F]{3,6})\s+([^}]+)\}\}\}/g, '<span class="namu_vis_color" data-namu-color="$1" style="color:$1">$2</span>');
+    out = out.replace(/\{\{\{([+-][1-5])\s+([^}]+)\}\}\}/g, '<span class="namu_vis_size" data-namu-size="$1">$2</span>');
     // Bold '''...'''
     out = out.replace(/'''(.+?)'''/g, '<b>$1</b>');
     // Italic ''...''
     out = out.replace(/''(.+?)''/g, '<i>$1</i>');
-    // Strike --...--
+    // Strike --...-- and ~~...~~
     out = out.replace(/--(.+?)--/g, '<s>$1</s>');
+    out = out.replace(/~~(.+?)~~/g, '<s>$1</s>');
     // Underline __...__
     out = out.replace(/__(.+?)__/g, '<u>$1</u>');
-    // Images [[file:name]] or [[파일:name]] (strip optional |width=... params)
+    // Categories [[분류:...]]
+    out = out.replace(/\[\[분류:([^\]]+)\]\]/g, '<span class="namu_vis_cat" data-wiki-cat="$1">🏷️ 분류: $1</span>');
+    // Images [[file:name]] or [[파일:name]]
     out = out.replace(/\[\[(?:file|파일):([^\]|]+)(?:\|[^\]]*)?\]\]/gi, function (_, fname) {
         const clean = fname.trim();
         return `<img class="namu_vis_img" data-wiki-file="${clean}" src="/image/${encodeURIComponent(clean)}" alt="${clean}">`;
@@ -550,6 +558,19 @@ function namu_inline_to_html(line) {
     return out;
 }
 
+function namu_extract_cell_style(attrs) {
+    let style = '';
+    const bgMatch = attrs.match(/<(?:bgcolor|rowbgcolor|colbgcolor)=([^>]+)>/i) || attrs.match(/<(#[0-9a-fA-F]{3,6})>/);
+    if (bgMatch) {
+        style += `background:${bgMatch[1].trim()};`;
+    }
+    const colorMatch = attrs.match(/<(?:color|textcolor)=([^>]+)>/i);
+    if (colorMatch) {
+        style += `color:${colorMatch[1].trim()};`;
+    }
+    return style;
+}
+
 function namu_markup_to_html(markup) {
     if (!markup) return '<p><br></p>';
     const lines = markup.replace(/\r\n/g, '\n').split('\n');
@@ -558,6 +579,48 @@ function namu_markup_to_html(markup) {
 
     while (i < lines.length) {
         const line = lines[i];
+
+        // Folding block {{{#!folding [title] ... }}}
+        const foldMatch = line.match(/^\s*\{\{\{#!folding\s*(.*)$/);
+        if (foldMatch) {
+            const title = foldMatch[1].trim() || '[ 펼치기 · 접기 ]';
+            const innerLines = [];
+            let depth = 1;
+            i++;
+            while (i < lines.length && depth > 0) {
+                if (lines[i].includes('{{{')) depth++;
+                if (lines[i].trim() === '}}}') {
+                    depth--;
+                    if (depth === 0) break;
+                }
+                innerLines.push(lines[i]);
+                i++;
+            }
+            html.push(`<details class="namu_vis_folding" open><summary>${namu_escape_html(title)}</summary><div class="namu_vis_fold_body">${namu_markup_to_html(innerLines.join('\n'))}</div></details>`);
+            i++;
+            continue;
+        }
+
+        // Wiki style block {{{#!wiki ... }}}
+        const wikiMatch = line.match(/^\s*\{\{\{#!wiki\s*(.*)$/);
+        if (wikiMatch) {
+            const header = wikiMatch[1].trim();
+            const innerLines = [];
+            let depth = 1;
+            i++;
+            while (i < lines.length && depth > 0) {
+                if (lines[i].includes('{{{')) depth++;
+                if (lines[i].trim() === '}}}') {
+                    depth--;
+                    if (depth === 0) break;
+                }
+                innerLines.push(lines[i]);
+                i++;
+            }
+            html.push(`<div class="namu_vis_wiki_box" data-wiki-header="${namu_escape_html(header)}">${namu_markup_to_html(innerLines.join('\n'))}</div>`);
+            i++;
+            continue;
+        }
 
         // Code block {{{ ... }}}
         if (line.trim() === '{{{') {
@@ -568,6 +631,20 @@ function namu_markup_to_html(markup) {
                 i++;
             }
             html.push('<pre class="namu_vis_code">' + codeLines.join('\n') + '</pre>');
+            i++;
+            continue;
+        }
+
+        // TOC macro [목차] / [tableofcontents]
+        if (/^\s*\[(?:목차|tableofcontents)\]\s*$/i.test(line)) {
+            html.push(`<div class="namu_vis_macro" data-raw-macro="${namu_escape_html(line.trim())}" contenteditable="false">📑 목차 (자동 생성)</div>`);
+            i++;
+            continue;
+        }
+
+        // Include macro [include(...)]
+        if (/^\s*\[include\([^\]]+\)\]\s*$/i.test(line)) {
+            html.push(`<div class="namu_vis_macro" data-raw-macro="${namu_escape_html(line.trim())}" contenteditable="false">🧩 ${namu_escape_html(line.trim())}</div>`);
             i++;
             continue;
         }
@@ -585,13 +662,29 @@ function namu_markup_to_html(markup) {
                 tHtml += '<tr>';
                 cells.forEach((cell) => {
                     const tag = rIdx === 0 ? 'th' : 'td';
-                    const cleaned = cell.replace(/^<[^>]+>\s*/, '').trim();
-                    tHtml += `<${tag}>${namu_inline_to_html(cleaned) || '<br>'}</${tag}>`;
+                    const attrMatch = cell.match(/^((?:\s*<[^>]+>)+)\s*([\s\S]*)$/);
+                    const attrs = attrMatch ? attrMatch[1].trim() : '';
+                    const content = attrMatch ? attrMatch[2].trim() : cell.trim();
+                    const style = attrs ? namu_extract_cell_style(attrs) : '';
+                    const attrData = attrs ? ` data-cell-attrs="${namu_escape_html(attrs)}"` : '';
+                    const styleAttr = style ? ` style="${style}"` : '';
+                    tHtml += `<${tag}${attrData}${styleAttr}>${namu_inline_to_html(content) || '<br>'}</${tag}>`;
                 });
                 tHtml += '</tr>';
             });
             tHtml += '</tbody></table>';
             html.push(tHtml);
+            continue;
+        }
+
+        // Ordered list ( 1. item)
+        if (/^\s*1\.\s+/.test(line)) {
+            const items = [];
+            while (i < lines.length && /^\s*1\.\s+/.test(lines[i])) {
+                items.push('<li>' + namu_inline_to_html(lines[i].replace(/^\s*1\.\s+/, '')) + '</li>');
+                i++;
+            }
+            html.push('<ol>' + items.join('') + '</ol>');
             continue;
         }
 
@@ -613,7 +706,13 @@ function namu_markup_to_html(markup) {
             continue;
         }
 
-        // Headings == ... ==, === ... ===
+        // Headings == ... ==, === ... ===, ==== ... ====
+        const h4Match = line.match(/^====\s*(.+?)\s*====\s*$/);
+        if (h4Match) {
+            html.push('<h4>' + namu_inline_to_html(h4Match[1]) + '</h4>');
+            i++;
+            continue;
+        }
         const h3Match = line.match(/^===\s*(.+?)\s*===\s*$/);
         if (h3Match) {
             html.push('<h3>' + namu_inline_to_html(h3Match[1]) + '</h3>');
@@ -652,10 +751,19 @@ function namu_node_to_inline(node) {
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
     const tag = node.tagName.toUpperCase();
-    if (tag === 'BR') return '';
+    if (tag === 'BR') return node.dataset.namuBr ? '[br]' : '';
 
     if (tag === 'IMG' && node.dataset.wikiFile) {
         return `[[file:${node.dataset.wikiFile}]]`;
+    }
+    if (tag === 'SPAN' && node.dataset.wikiCat) {
+        return `[[분류:${node.dataset.wikiCat}]]`;
+    }
+    if (tag === 'SPAN' && node.dataset.namuColor) {
+        return `{{{${node.dataset.namuColor} ${node.textContent}}}}`;
+    }
+    if (tag === 'SPAN' && node.dataset.namuSize) {
+        return `{{{${node.dataset.namuSize} ${node.textContent}}}}`;
     }
     if (tag === 'A' && node.dataset.wikiLink) {
         const target = node.dataset.wikiLink;
@@ -688,13 +796,32 @@ function namu_html_to_markup(root) {
         }
         if (node.nodeType !== Node.ELEMENT_NODE) return;
 
+        if (node.dataset && node.dataset.rawMacro) {
+            lines.push(node.dataset.rawMacro);
+            return;
+        }
+
         const tag = node.tagName.toUpperCase();
-        if (tag === 'H2') {
+        if (tag === 'DETAILS' && node.classList.contains('namu_vis_folding')) {
+            const sum = node.querySelector('summary');
+            const body = node.querySelector('.namu_vis_fold_body');
+            lines.push(`{{{#!folding ${sum ? sum.textContent.trim() : '[ 펼치기 · 접기 ]'}`);
+            if (body) lines.push(namu_html_to_markup(body));
+            lines.push('}}}');
+        } else if (tag === 'DIV' && node.classList.contains('namu_vis_wiki_box')) {
+            const header = node.dataset.wikiHeader || '';
+            lines.push(`{{{#!wiki ${header}`.trim());
+            lines.push(namu_html_to_markup(node));
+            lines.push('}}}');
+        } else if (tag === 'H2') {
             const txt = namu_node_to_inline(node).trim();
             if (txt) lines.push(`== ${txt} ==`);
         } else if (tag === 'H3') {
             const txt = namu_node_to_inline(node).trim();
             if (txt) lines.push(`=== ${txt} ===`);
+        } else if (tag === 'H4') {
+            const txt = namu_node_to_inline(node).trim();
+            if (txt) lines.push(`==== ${txt} ====`);
         } else if (tag === 'HR') {
             lines.push('----');
         } else if (tag === 'BLOCKQUOTE') {
@@ -704,15 +831,20 @@ function namu_html_to_markup(root) {
             lines.push('{{{');
             lines.push(node.textContent.replace(/\n$/, ''));
             lines.push('}}}');
-        } else if (tag === 'UL' || tag === 'OL') {
+        } else if (tag === 'UL') {
             node.querySelectorAll(':scope > li').forEach((li) => {
                 lines.push(` * ${namu_node_to_inline(li).trim()}`);
+            });
+        } else if (tag === 'OL') {
+            node.querySelectorAll(':scope > li').forEach((li) => {
+                lines.push(` 1. ${namu_node_to_inline(li).trim()}`);
             });
         } else if (tag === 'TABLE') {
             node.querySelectorAll('tr').forEach((tr) => {
                 const cells = [];
                 tr.querySelectorAll('th, td').forEach((cell) => {
-                    cells.push(namu_node_to_inline(cell).trim());
+                    const attrs = cell.dataset.cellAttrs ? cell.dataset.cellAttrs + ' ' : '';
+                    cells.push(`${attrs}${namu_node_to_inline(cell).trim()}`);
                 });
                 if (cells.length) lines.push(`|| ${cells.join(' || ')} ||`);
             });
