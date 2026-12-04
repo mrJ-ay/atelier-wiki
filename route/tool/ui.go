@@ -286,7 +286,7 @@ func Get_redirect_target(data string) (string, bool) {
 }
 
 func Cache_v() string {
-	return ".cache_v297"
+	return ".cache_v298"
 }
 
 func Get_wiki_css(data []any, cookies string) []any {
@@ -679,19 +679,25 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
             <button type="button" class="namu_tool_btn" title="기울임" onclick="namu_toolbar_action('italic');"><i>I</i></button>
             <button type="button" class="namu_tool_btn" title="취소선" onclick="namu_toolbar_action('strike');"><s>S</s></button>
             <button type="button" class="namu_tool_btn" title="밑줄" onclick="namu_toolbar_action('underline');"><u>U</u></button>
+            <button type="button" class="namu_tool_btn" title="선택 영역 서식 지우기" onclick="namu_toolbar_action('clear_format');">🧹 서식지움</button>
             <span class="namu_tool_sep"></span>
             <button type="button" class="namu_tool_btn" title="본문" onclick="namu_toolbar_action('p');">본문</button>
             <button type="button" class="namu_tool_btn" title="큰 문단 제목" onclick="namu_toolbar_action('h2');">H2</button>
             <button type="button" class="namu_tool_btn" title="작은 문단 제목" onclick="namu_toolbar_action('h3');">H3</button>
             <button type="button" class="namu_tool_btn" title="문서 링크" onclick="namu_toolbar_action('link');">🔗 링크</button>
             <button type="button" class="namu_tool_btn" title="각주" onclick="namu_toolbar_action('footnote');">📌 각주</button>
+            <button type="button" class="namu_tool_btn" title="이미지 업로드/삽입" onclick="namu_trigger_image_upload();">🖼️ 이미지</button>
             <span class="namu_tool_sep"></span>
             <button type="button" class="namu_tool_btn" title="글머리 목록" onclick="namu_toolbar_action('ul');">• 목록</button>
             <button type="button" class="namu_tool_btn" title="표 삽입" onclick="namu_toolbar_action('table');">📊 표</button>
             <button type="button" class="namu_tool_btn" title="코드 블록" onclick="namu_toolbar_action('code');">💻 코드</button>
             <button type="button" class="namu_tool_btn" title="인용구" onclick="namu_toolbar_action('quote');">❝ 인용</button>
             <button type="button" class="namu_tool_btn" title="구분선" onclick="namu_toolbar_action('hr');">―</button>
+            <span class="namu_tool_sep"></span>
+            <button type="button" class="namu_tool_btn namu_tool_danger" title="현재 커서 위치의 표/이미지/코드/인용/구분선 삭제" onclick="namu_toolbar_action('delete_block');">🗑️ 블록삭제</button>
         </div>
+        <div id="namu_vis_context_bar" class="namu_vis_context_bar" style="display: none;"></div>
+        <input type="file" id="namu_image_file_input" accept="image/*" style="display: none;">
     `
 
 	textarea_size := "opennamu_textarea_500"

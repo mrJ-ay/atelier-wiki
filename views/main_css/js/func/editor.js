@@ -537,6 +537,11 @@ function namu_inline_to_html(line) {
     out = out.replace(/--(.+?)--/g, '<s>$1</s>');
     // Underline __...__
     out = out.replace(/__(.+?)__/g, '<u>$1</u>');
+    // Images [[file:name]] or [[파일:name]] (strip optional |width=... params)
+    out = out.replace(/\[\[(?:file|파일):([^\]|]+)(?:\|[^\]]*)?\]\]/gi, function (_, fname) {
+        const clean = fname.trim();
+        return `<img class="namu_vis_img" data-wiki-file="${clean}" src="/image/${encodeURIComponent(clean)}" alt="${clean}">`;
+    });
     // Wiki links [[target|label]] or [[target]]
     out = out.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '<a class="namu_vis_link" data-wiki-link="$1" href="javascript:void(0)">$2</a>');
     out = out.replace(/\[\[([^\]]+)\]\]/g, '<a class="namu_vis_link" data-wiki-link="$1" href="javascript:void(0)">$1</a>');
@@ -649,6 +654,9 @@ function namu_node_to_inline(node) {
     const tag = node.tagName.toUpperCase();
     if (tag === 'BR') return '';
 
+    if (tag === 'IMG' && node.dataset.wikiFile) {
+        return `[[file:${node.dataset.wikiFile}]]`;
+    }
     if (tag === 'A' && node.dataset.wikiLink) {
         const target = node.dataset.wikiLink;
         const label = node.textContent.trim();
@@ -843,8 +851,14 @@ function namu_toolbar_action(action) {
             document.execCommand('insertHTML', false, html);
         } else if (action === 'code') {
             document.execCommand('insertHTML', false, '<pre class="namu_vis_code">코드를 입력하세요</pre><p><br></p>');
+        } else if (action === 'clear_format') {
+            document.execCommand('removeFormat');
+            document.execCommand('unlink');
+        } else if (action === 'delete_block') {
+            namu_delete_current_block();
         }
         namu_sync_visual_to_textarea();
+        namu_update_context_bar();
         return;
     }
 
@@ -869,18 +883,251 @@ function namu_toolbar_action(action) {
         do_insert_data('||<tablebordercolor=#00a495> 제목1 || 제목2 ||\n|| 내용1 || 내용2 ||\n');
     } else if (action === 'code') {
         namu_wrap_selection('{{{\n', '\n}}}\n', '코드');
+    } else if (action === 'delete_block') {
+        const ta = document.getElementById('opennamu_edit_textarea');
+        if (ta && ta.selectionStart !== ta.selectionEnd) {
+            const val = ta.value;
+            ta.value = val.slice(0, ta.selectionStart) + val.slice(ta.selectionEnd);
+        }
     }
     namu_trigger_live_preview();
+}
+
+let namu_active_img = null;
+
+function namu_get_cursor_block() {
+    const vis = document.getElementById('namu_visual_editor');
+    if (!vis) return null;
+    if (namu_active_img && vis.contains(namu_active_img)) return namu_active_img;
+
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    let node = sel.anchorNode;
+    while (node && node !== vis) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+            const tag = node.tagName.toUpperCase();
+            if (tag === 'TABLE' || tag === 'PRE' || tag === 'BLOCKQUOTE' || tag === 'UL' || tag === 'OL' || tag === 'HR' || tag === 'IMG') {
+                return node;
+            }
+        }
+        node = node.parentNode;
+    }
+    return null;
+}
+
+function namu_get_cursor_cell() {
+    const vis = document.getElementById('namu_visual_editor');
+    const sel = window.getSelection();
+    if (!vis || !sel || !sel.rangeCount) return null;
+    let node = sel.anchorNode;
+    while (node && node !== vis) {
+        if (node.nodeType === Node.ELEMENT_NODE && (node.tagName === 'TD' || node.tagName === 'TH')) {
+            return node;
+        }
+        node = node.parentNode;
+    }
+    return null;
+}
+
+function namu_delete_current_block() {
+    const vis = document.getElementById('namu_visual_editor');
+    if (!vis) return;
+    const block = namu_get_cursor_block();
+    if (block) {
+        block.remove();
+        namu_active_img = null;
+        if (!vis.innerHTML.trim()) vis.innerHTML = '<p><br></p>';
+        namu_sync_visual_to_textarea();
+        namu_update_context_bar();
+        return;
+    }
+    // Fallback: delete current line/paragraph
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount) {
+        let node = sel.anchorNode;
+        while (node && node.parentNode !== vis) {
+            node = node.parentNode;
+        }
+        if (node && node.parentNode === vis) {
+            node.remove();
+            if (!vis.innerHTML.trim()) vis.innerHTML = '<p><br></p>';
+            namu_sync_visual_to_textarea();
+            namu_update_context_bar();
+        }
+    }
+}
+
+function namu_table_op(op) {
+    const cell = namu_get_cursor_cell();
+    const table = cell ? cell.closest('table') : namu_get_cursor_block();
+    if (!table || table.tagName !== 'TABLE') return;
+
+    if (op === 'delete_table') {
+        table.remove();
+    } else if (op === 'add_row') {
+        const refRow = cell ? cell.parentElement : table.rows[table.rows.length - 1];
+        const colCount = refRow ? refRow.cells.length : 2;
+        const newRow = table.tBodies[0].insertRow(refRow ? refRow.rowIndex + 1 : -1);
+        for (let i = 0; i < colCount; i++) {
+            const td = newRow.insertCell();
+            td.textContent = '내용';
+        }
+    } else if (op === 'del_row') {
+        const refRow = cell ? cell.parentElement : table.rows[table.rows.length - 1];
+        if (table.rows.length <= 1) {
+            table.remove();
+        } else if (refRow) {
+            refRow.remove();
+        }
+    } else if (op === 'add_col') {
+        const colIdx = cell ? cell.cellIndex + 1 : (table.rows[0] ? table.rows[0].cells.length : 0);
+        Array.from(table.rows).forEach((row, rIdx) => {
+            const el = document.createElement(rIdx === 0 ? 'th' : 'td');
+            el.textContent = rIdx === 0 ? '제목' : '내용';
+            if (colIdx < row.cells.length) row.insertBefore(el, row.cells[colIdx]);
+            else row.appendChild(el);
+        });
+    } else if (op === 'del_col') {
+        const colIdx = cell ? cell.cellIndex : 0;
+        const colCount = table.rows[0] ? table.rows[0].cells.length : 0;
+        if (colCount <= 1) {
+            table.remove();
+        } else {
+            Array.from(table.rows).forEach((row) => {
+                if (row.cells[colIdx]) row.cells[colIdx].remove();
+            });
+        }
+    }
+
+    namu_sync_visual_to_textarea();
+    namu_update_context_bar();
+}
+
+function namu_update_context_bar() {
+    const bar = document.getElementById('namu_vis_context_bar');
+    if (!bar) return;
+    if (namu_editor_mode !== 'visual') {
+        bar.style.display = 'none';
+        return;
+    }
+
+    const block = namu_get_cursor_block();
+    if (!block) {
+        bar.style.display = 'none';
+        return;
+    }
+
+    const tag = block.tagName.toUpperCase();
+    if (tag === 'TABLE') {
+        bar.innerHTML = `
+            <span class="namu_ctx_label">📊 표 편집</span>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('add_row');">+행 추가</button>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('del_row');">-행 삭제</button>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('add_col');">+열 추가</button>
+            <button type="button" class="namu_tool_btn" onclick="namu_table_op('del_col');">-열 삭제</button>
+            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_table_op('delete_table');">🗑️ 표 삭제</button>
+        `;
+        bar.style.display = 'flex';
+    } else if (tag === 'IMG') {
+        bar.innerHTML = `
+            <span class="namu_ctx_label">🖼️ 이미지 (${namu_escape_html(block.dataset.wikiFile || '')})</span>
+            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_delete_current_block();">🗑️ 이미지 삭제</button>
+        `;
+        bar.style.display = 'flex';
+    } else if (tag === 'PRE' || tag === 'BLOCKQUOTE' || tag === 'UL' || tag === 'OL') {
+        const labelMap = { PRE: '💻 코드 블록', BLOCKQUOTE: '❝ 인용구', UL: '• 목록', OL: '• 목록' };
+        bar.innerHTML = `
+            <span class="namu_ctx_label">${labelMap[tag] || '블록'}</span>
+            <button type="button" class="namu_tool_btn namu_tool_danger" onclick="namu_delete_current_block();">🗑️ 삭제</button>
+        `;
+        bar.style.display = 'flex';
+    } else {
+        bar.style.display = 'none';
+    }
+}
+
+function namu_trigger_image_upload() {
+    const input = document.getElementById('namu_image_file_input');
+    if (input) {
+        input.value = '';
+        input.click();
+    }
+}
+
+function namu_handle_image_file(file) {
+    if (!file) return;
+    const defaultName = file.name.replace(/\.[^/.]+$/, '') || 'image_' + Date.now();
+    const customName = prompt('위키에 저장할 이미지 이름 (확장자 제외):', defaultName);
+    if (!customName) return;
+
+    const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : 'png';
+    const fileName = customName.includes('.') ? customName : `${customName}.${ext}`;
+
+    const customFile = new File([file], fileName, { type: file.type || 'image/png' });
+    const formData = new FormData();
+    formData.append('f_data[]', customFile);
+
+    fetch('/upload', {
+        method: 'POST',
+        body: formData,
+    }).then((res) => {
+        if (!res.ok) {
+            return res.text().then((txt) => { throw new Error(txt || '업로드 실패'); });
+        }
+        if (namu_editor_mode === 'visual') {
+            const vis = document.getElementById('namu_visual_editor');
+            if (vis) {
+                vis.focus();
+                document.execCommand(
+                    'insertHTML',
+                    false,
+                    `<img class="namu_vis_img" data-wiki-file="${namu_escape_html(fileName)}" src="/image/${encodeURIComponent(fileName)}" alt="${namu_escape_html(fileName)}"><p><br></p>`
+                );
+                namu_sync_visual_to_textarea();
+            }
+        } else {
+            do_insert_data(`[[file:${fileName}]]`);
+            namu_trigger_live_preview();
+        }
+    }).catch((err) => {
+        alert('이미지 업로드에 실패했습니다. (로그인/권한 확인 필요)');
+        console.error('Upload error:', err);
+    });
 }
 
 function namu_init_visual_editor() {
     const vis = document.getElementById('namu_visual_editor');
     const ta = document.getElementById('opennamu_edit_textarea');
+    const imgInput = document.getElementById('namu_image_file_input');
     if (!vis || !ta) return;
 
     vis.addEventListener('input', function () {
         namu_sync_visual_to_textarea();
     });
+
+    vis.addEventListener('click', function (e) {
+        if (e.target && e.target.tagName === 'IMG') {
+            namu_active_img = e.target;
+            vis.querySelectorAll('img.namu_vis_img_selected').forEach(el => el.classList.remove('namu_vis_img_selected'));
+            e.target.classList.add('namu_vis_img_selected');
+        } else {
+            namu_active_img = null;
+            vis.querySelectorAll('img.namu_vis_img_selected').forEach(el => el.classList.remove('namu_vis_img_selected'));
+        }
+        namu_update_context_bar();
+    });
+
+    vis.addEventListener('keyup', namu_update_context_bar);
+    vis.addEventListener('mouseup', namu_update_context_bar);
+
+    if (imgInput) {
+        imgInput.addEventListener('change', function () {
+            if (imgInput.files && imgInput.files[0]) {
+                namu_handle_image_file(imgInput.files[0]);
+            }
+        });
+    }
 
     ta.addEventListener('input', function () {
         namu_trigger_live_preview();
@@ -896,4 +1143,5 @@ function namu_init_visual_editor() {
     // Start in intuitive Visual WYSIWYG mode by default
     namu_set_mode('visual');
 }
+
 

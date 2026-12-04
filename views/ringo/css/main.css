@@ -850,6 +850,7 @@ header#main a,
 header#main a#logo,
 header#main .top_cel > a {
     background: transparent !important;
+    color: #ffffff !important;
 }
 header#main a#logo,
 header#main .top_cel > a {
@@ -1273,5 +1274,43 @@ header#main button.search_button#search:hover {
         border-bottom: 1px solid var(--namu-border) !important;
     }
 }
+
+.namu_tool_danger:hover {
+    background: rgba(239, 68, 68, 0.12) !important;
+    border-color: #ef4444 !important;
+    color: #ef4444 !important;
+}
+
+.namu_vis_context_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--namu-hover);
+    border-bottom: 1px solid var(--namu-border);
+}
+
+.namu_ctx_label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--namu-mint);
+    margin-right: 6px;
+}
+
+.namu_visual_editor img.namu_vis_img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    margin: 8px 0;
+    border: 2px solid transparent;
+    cursor: pointer;
+}
+
+.namu_visual_editor img.namu_vis_img_selected {
+    border-color: var(--namu-mint);
+    box-shadow: 0 0 0 3px rgba(79, 104, 212, 0.25);
+}
+
 
 
