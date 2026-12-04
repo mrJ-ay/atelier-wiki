@@ -598,8 +598,10 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 	}
 
 	monaco_editor_top += `
-        <a href="javascript:opennamu_do_editor_temp_save();">(` + Get_language(db, "load_temp_save", true) + `)</a> <a href="javascript:opennamu_do_editor_temp_save_load();">(` + Get_language(db, "load_temp_save_load", true) + `)</a>
-        <hr class="main_hr">
+        <div class="namu_editor_meta_left">
+            <a class="namu_meta_pill" href="javascript:opennamu_do_editor_temp_save();">💾 ` + Get_language(db, "load_temp_save", true) + `</a>
+            <a class="namu_meta_pill" href="javascript:opennamu_do_editor_temp_save_load();">📂 ` + Get_language(db, "load_temp_save_load", true) + `</a>
+        </div>
     `
 
 	dark_mode := false
@@ -647,23 +649,41 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 		select_a = "selected"
 	}
 
-	monaco_editor_top += `
-        <div>
-            <span class="__ON_SELECT_DIV__">
-                <select class="__ON_SELECT__" onclick="do_sync_monaco_and_textarea();" id="opennamu_select_editor" onchange="opennamu_edit_turn_off_monaco();">
-                    <option value="default" ` + select_a + `>` + Get_language(db, "default", true) + `</option>
-                    <option value="monaco" ` + select_b + `>` + Get_language(db, "monaco_editor", true) + `</option>
-                </select>
-            </span>
-        </div>
-        <hr class="main_hr">
+	editor_select_html := `
+        <span class="__ON_SELECT_DIV__ namu_select_wrap">
+            <select class="__ON_SELECT__ namu_compact_select" onclick="do_sync_monaco_and_textarea();" id="opennamu_select_editor" onchange="opennamu_edit_turn_off_monaco();">
+                <option value="default" ` + select_a + `>` + Get_language(db, "default", true) + `</option>
+                <option value="monaco" ` + select_b + `>` + Get_language(db, "monaco_editor", true) + `</option>
+            </select>
+        </span>
     `
 
+	markup_select_html := ""
 	if editor_type == "edit" {
-		monaco_editor_top += `<div>` + Get_markup_select_ui(db, config, doc_name, "", `id="opennamu_editor_markup" onclick="opennamu_do_sync_monaco_markup();"`, "") + `</div>`
+		markup_select_html = `<span class="namu_select_wrap">` + Get_markup_select_ui(db, config, doc_name, "", `id="opennamu_editor_markup" class="namu_compact_select" onclick="opennamu_do_sync_monaco_markup();"`, "") + `</span>`
 	} else {
-		monaco_editor_top += `<div>` + Get_markup_select_ui(db, config, doc_name, "", `id="opennamu_editor_markup" onclick="opennamu_do_sync_monaco_markup();"`, "disabled") + `</div>`
+		markup_select_html = `<span class="namu_select_wrap">` + Get_markup_select_ui(db, config, doc_name, "", `id="opennamu_editor_markup" class="namu_compact_select" onclick="opennamu_do_sync_monaco_markup();"`, "disabled") + `</span>`
 	}
+
+	namu_toolbar := `
+        <div class="namu_format_toolbar">
+            <button type="button" class="namu_tool_btn" title="굵게" onclick="namu_wrap_selection('\'\'\'', '\'\'\'', '굵은 글씨');"><b>B</b></button>
+            <button type="button" class="namu_tool_btn" title="기울임" onclick="namu_wrap_selection('\'\'', '\'\'', '기울인 글씨');"><i>I</i></button>
+            <button type="button" class="namu_tool_btn" title="취소선" onclick="namu_wrap_selection('--', '--', '취소선');"><s>S</s></button>
+            <button type="button" class="namu_tool_btn" title="밑줄" onclick="namu_wrap_selection('__', '__', '밑줄');"><u>U</u></button>
+            <span class="namu_tool_sep"></span>
+            <button type="button" class="namu_tool_btn" title="문단 제목" onclick="namu_wrap_selection('== ', ' ==\n', '문단 제목');">H2</button>
+            <button type="button" class="namu_tool_btn" title="하위 문단" onclick="namu_wrap_selection('=== ', ' ===\n', '하위 문단');">H3</button>
+            <button type="button" class="namu_tool_btn" title="문서 링크" onclick="namu_wrap_selection('[[', ']]', '문서명');">[[링크]]</button>
+            <button type="button" class="namu_tool_btn" title="각주" onclick="namu_wrap_selection('[* ', ']', '각주 내용');">[각주]</button>
+            <span class="namu_tool_sep"></span>
+            <button type="button" class="namu_tool_btn" title="표 삽입" onclick="do_insert_data('||<tablebordercolor=#00a495> 항목1 || 항목2 ||\n|| 내용1 || 내용2 ||\n');">표</button>
+            <button type="button" class="namu_tool_btn" title="접기 문법" onclick="namu_wrap_selection('{{{#!folding [ 펼치기 · 접기 ]\n', '\n}}}\n', '숨길 내용');">접기</button>
+            <button type="button" class="namu_tool_btn" title="코드 블록" onclick="namu_wrap_selection('{{{\n', '\n}}}\n', '코드');">코드</button>
+            <button type="button" class="namu_tool_btn" title="인용구" onclick="namu_wrap_selection('> ', '\n', '인용 내용');">인용</button>
+            <button type="button" class="namu_tool_btn" title="구분선" onclick="do_insert_data('\n----\n');">―</button>
+        </div>
+    `
 
 	textarea_size := "opennamu_textarea_500"
 	if editor_type != "edit" {
@@ -671,33 +691,48 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 	}
 
 	out_field := Get_captcha_ui(db, config) + Get_IP_warning_ui(db, config) + add_on
-	preview_buttons := `<button class="__ON_BUTTON__" id="opennamu_preview_button" type="button" onclick="opennamu_do_editor_preview();">` + Get_language(db, "preview", true) + `</button>`
+	preview_buttons := `<button class="__ON_BUTTON__ namu_btn_secondary" id="opennamu_preview_button" type="button" onclick="opennamu_do_editor_preview();">` + Get_language(db, "preview", true) + `</button>`
 	preview_area := `<hr class="main_hr">
         <div id="opennamu_preview_area"></div>`
-	save_button := `<button class="__ON_BUTTON__" id="opennamu_save_button" type="submit" onclick="do_stop_exit_release();">` + Get_language(db, "send", true) + `</button>`
+	save_button := `<button class="__ON_BUTTON__ namu_btn_primary" id="opennamu_save_button" type="submit" onclick="do_stop_exit_release();">` + Get_language(db, "send", true) + `</button>`
 	if do_type == "edit" {
-		preview_buttons = `<button class="__ON_BUTTON__" type="submit" name="preview" value="normal" onclick="do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_normal", true) + `</button> <button class="__ON_BUTTON__" type="submit" name="preview" value="dark" onclick="do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_dark", true) + `</button>`
+		preview_buttons = `<button class="__ON_BUTTON__ namu_btn_secondary" type="submit" name="preview" value="normal" onclick="do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_normal", true) + `</button> <button class="__ON_BUTTON__ namu_btn_secondary" type="submit" name="preview" value="dark" onclick="do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_dark", true) + `</button>`
 		preview_area = ""
 	}
-	action_ui := `<div>` + save_button + ` ` + preview_buttons + `</div>`
+	action_ui := `<div class="namu_editor_actions">` + preview_buttons + ` ` + save_button + `</div>`
 
 	return `
         <input type="hidden" id="opennamu_editor_doc_name" value="` + HTML_escape(doc_name) + `">
         <textarea class="__ON_TEXTAREA__" style="display: none;" id="opennamu_edit_origin" name="doc_data_org">` + HTML_escape(data) + `</textarea>
-        <div>
-            ` + monaco_editor_top + `
-            <hr class="main_hr">
-            ` + Get_editor_button_ui(db) + `
-            <div id="opennamu_editor_user_button"></div>
+
+        <div class="namu_editor_shell">
+            <div class="namu_editor_header">
+                <div class="namu_editor_meta_bar">
+                    ` + monaco_editor_top + `
+                    <div class="namu_editor_meta_right">
+                        ` + editor_select_html + `
+                        ` + markup_select_html + `
+                    </div>
+                </div>
+                ` + namu_toolbar + `
+                <div class="namu_custom_toolbar">
+                    ` + Get_editor_button_ui(db) + `
+                    <div id="opennamu_editor_user_button"></div>
+                </div>
+            </div>
+
+            ` + editor_top + `
+
+            <div class="namu_editor_body">
+                <div id="opennamu_monaco_editor" class="` + textarea_size + `" ` + editor_display[1] + `></div>
+                <textarea id="opennamu_edit_textarea" class="` + textarea_size + ` __ON_TEXTAREA__" ` + editor_display[0] + ` name="content" placeholder="` + HTML_escape(help_text) + `">` + HTML_escape(data) + `</textarea>
+            </div>
         </div>
 
-        ` + editor_top + `
-
-        <hr class="main_hr">
-        <div id="opennamu_monaco_editor" class="` + textarea_size + `" ` + editor_display[1] + `></div>
-        <textarea id="opennamu_edit_textarea" class="` + textarea_size + ` __ON_TEXTAREA__" ` + editor_display[0] + ` name="content" placeholder="` + HTML_escape(help_text) + `">` + HTML_escape(data) + `</textarea>
-        <hr class="main_hr">
-        ` + out_field + `
+        <div class="namu_editor_footer">
+            ` + out_field + `
+            ` + action_ui + `
+        </div>
 
         <script>
             window.addEventListener('DOMContentLoaded', function() {
@@ -708,7 +743,6 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
             });
         </script>
 
-        ` + action_ui + `
         ` + preview_area + `
     `
 }

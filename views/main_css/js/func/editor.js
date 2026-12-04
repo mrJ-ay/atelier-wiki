@@ -78,6 +78,36 @@ function do_insert_data(data) {
     }
 }
 
+function namu_wrap_selection(prefix, suffix, placeholder) {
+    const name = 'opennamu_edit_textarea';
+    if(get_select_editor() === 'textarea' || window.editor === undefined || window.editor === null) {
+        const textarea = document.getElementById(name);
+        if(!textarea) return;
+        textarea.focus();
+
+        const startPos = textarea.selectionStart;
+        const endPos = textarea.selectionEnd;
+        const val = textarea.value;
+        const selected = val.substring(startPos, endPos) || placeholder || '';
+        const inserted = prefix + selected + suffix;
+
+        textarea.value = val.substring(0, startPos) + inserted + val.substring(endPos);
+        const cursorStart = startPos + prefix.length;
+        const cursorEnd = cursorStart + selected.length;
+        textarea.setSelectionRange(cursorStart, cursorEnd);
+    } else {
+        const selection = editor.getSelection();
+        const selected = editor.getModel().getValueInRange(selection) || placeholder || '';
+        const op = {
+            identifier: { major: 1, minor: 1 },
+            range: selection,
+            text: prefix + selected + suffix,
+            forceMoveMarkers: true
+        };
+        editor.executeEdits("namu-toolbar", [op]);
+    }
+}
+
 // 아직 개편이 더 필요함
 function do_paste_image() {
     const textarea = document.getElementById('opennamu_edit_textarea');

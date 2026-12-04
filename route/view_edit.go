@@ -41,23 +41,20 @@ func View_edit_page(db *sql.DB, config tool.Config, doc_name string, load_doc_na
 
 	editor_top_text := ""
 	if load_doc_name == "" {
-		editor_top_text += `<a href="/manager/15/` + tool.Url_parser(doc_name) + `">(` + tool.Get_language(db, "load", true) + `)</a> `
-	}
-
-	if editor_top_text != "" {
-		editor_top_text += `<hr class="main_hr">`
+		editor_top_text += `<div class="namu_edit_top_actions"><a class="namu_meta_pill" href="/manager/15/` + tool.Url_parser(doc_name) + `">📥 ` + tool.Get_language(db, "load", true) + `</a></div>`
 	}
 
 	revision := tool.Get_document_revision(db, doc_name)
 	editor_data := tool.Get_editor_ui(db, config, raw_data_get, "edit", check_box+bottom_text, doc_name, "", Document_editor_top_render_with_requester(db, doc_name, config.IP))
 	if preview_name != "" {
-		editor_data += `<hr class="main_hr"><h2>` + tool.Get_language(db, "preview", true) + ` (` + preview_name + `)</h2>` + preview_data
+		editor_data += `<hr class="main_hr"><div class="namu_preview_heading"><h2>` + tool.Get_language(db, "preview", true) + ` (` + preview_name + `)</h2></div>` + preview_data
 	}
-	form_data := editor_top_text + `<form action="/edit/` + tool.Url_parser(doc_name) + `" method="post">
+	form_data := editor_top_text + `<form class="namu_edit_form" action="/edit/` + tool.Url_parser(doc_name) + `" method="post">
         <input type="hidden" name="ver" value="` + tool.HTML_escape(revision) + `">
-        <label for="edit_send">` + tool.Get_language(db, "why", true) + `</label>
-        <input id="edit_send" class="__ON_INPUT__" type="text" name="send" value="` + tool.HTML_escape(send) + `">
-        <hr class="main_hr">
+        <div class="namu_edit_summary_row">
+            <label for="edit_send">` + tool.Get_language(db, "why", true) + `</label>
+            <input id="edit_send" class="__ON_INPUT__" type="text" name="send" value="` + tool.HTML_escape(send) + `" placeholder="편집 요약 (예: 오타 수정, 문단 보강)">
+        </div>
         ` + editor_data + `
     </form>`
 
