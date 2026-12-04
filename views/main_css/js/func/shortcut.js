@@ -15,8 +15,16 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("keydown", e => {
-    let shortcut_check = e.target.tagName.toLowerCase();
-    if(shortcut_check === 'input' || shortcut_check === 'textarea' || e.target.closest('#opennamu_monaco_editor') !== null) {
+    let shortcut_check = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if(
+        shortcut_check === 'input' ||
+        shortcut_check === 'textarea' ||
+        shortcut_check === 'select' ||
+        (e.target && e.target.isContentEditable) ||
+        (e.target && e.target.closest && e.target.closest('[contenteditable="true"]') !== null) ||
+        (e.target && e.target.closest && e.target.closest('#opennamu_monaco_editor') !== null) ||
+        e.isComposing
+    ) {
         return;
     } else if(e.repeat) {
         return;

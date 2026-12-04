@@ -1234,8 +1234,25 @@ function namu_init_visual_editor() {
     const imgInput = document.getElementById('namu_image_file_input');
     if (!vis || !ta) return;
 
-    vis.addEventListener('input', function () {
+    let isComposing = false;
+    vis.addEventListener('compositionstart', function () {
+        isComposing = true;
+    });
+    vis.addEventListener('compositionend', function () {
+        isComposing = false;
         namu_sync_visual_to_textarea();
+    });
+
+    vis.addEventListener('keydown', function (e) {
+        if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.stopPropagation();
+        }
+    });
+
+    vis.addEventListener('input', function () {
+        if (!isComposing) {
+            namu_sync_visual_to_textarea();
+        }
     });
 
     vis.addEventListener('click', function (e) {
@@ -1250,7 +1267,9 @@ function namu_init_visual_editor() {
         namu_update_context_bar();
     });
 
-    vis.addEventListener('keyup', namu_update_context_bar);
+    vis.addEventListener('keyup', function (e) {
+        if (!isComposing && !e.isComposing) namu_update_context_bar();
+    });
     vis.addEventListener('mouseup', namu_update_context_bar);
 
     if (imgInput) {
