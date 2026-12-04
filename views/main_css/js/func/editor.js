@@ -883,18 +883,26 @@ function namu_html_to_markup(root) {
     return lines.join('\n');
 }
 
+let namu_live_open = false;
+
 function namu_sync_visual_to_textarea() {
     if (namu_editor_mode !== 'visual') return;
     const vis = document.getElementById('namu_visual_editor');
     const ta = document.getElementById('opennamu_edit_textarea');
     if (!vis || !ta) return;
     ta.value = namu_html_to_markup(vis);
+    if (namu_live_open) {
+        namu_trigger_live_preview();
+    }
 }
 
 function namu_trigger_live_preview() {
-    if (namu_editor_mode !== 'split') return;
+    if (!namu_live_open) return;
     clearTimeout(namu_live_timer);
     namu_live_timer = setTimeout(function () {
+        if (namu_editor_mode === 'raw') {
+            do_sync_monaco_and_textarea();
+        }
         const ta = document.getElementById('opennamu_edit_textarea');
         const preview = document.getElementById('namu_live_preview_content');
         const docName = document.getElementById('opennamu_editor_doc_name');
@@ -912,15 +920,29 @@ function namu_trigger_live_preview() {
         }).then(r => r.json()).then(res => {
             preview.innerHTML = res.data || '<p style="opacity:0.5">미리보기 내용이 없습니다.</p>';
         }).catch(() => {});
-    }, 300);
+    }, 250);
+}
+
+function namu_toggle_live_preview() {
+    namu_live_open = !namu_live_open;
+    const splitPane = document.getElementById('namu_live_preview_pane');
+    const bodyEl = document.querySelector('.namu_editor_body');
+    const btn = document.getElementById('namu_live_toggle_btn');
+
+    if (btn) btn.classList.toggle('active', namu_live_open);
+    if (splitPane) splitPane.style.display = namu_live_open ? 'block' : 'none';
+    if (bodyEl) bodyEl.classList.toggle('namu_split_active', namu_live_open);
+
+    if (namu_live_open) {
+        namu_sync_visual_to_textarea();
+        namu_trigger_live_preview();
+    }
 }
 
 function namu_set_mode(mode) {
     const vis = document.getElementById('namu_visual_editor');
     const ta = document.getElementById('opennamu_edit_textarea');
     const monacoEl = document.getElementById('opennamu_monaco_editor');
-    const splitPane = document.getElementById('namu_live_preview_pane');
-    const bodyEl = document.querySelector('.namu_editor_body');
     if (!vis || !ta) return;
 
     // Sync out from previous mode
@@ -932,8 +954,8 @@ function namu_set_mode(mode) {
 
     namu_editor_mode = mode;
 
-    // Update tab active styles
-    document.querySelectorAll('.namu_mode_tab').forEach(btn => {
+    // Update tab active styles (only mode tabs with data-mode)
+    document.querySelectorAll('.namu_mode_tab[data-mode]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
     });
 
@@ -942,19 +964,8 @@ function namu_set_mode(mode) {
         vis.style.display = 'block';
         ta.style.display = 'none';
         if (monacoEl) monacoEl.style.display = 'none';
-        if (splitPane) splitPane.style.display = 'none';
-        if (bodyEl) bodyEl.classList.remove('namu_split_active');
-    } else if (mode === 'split') {
-        vis.style.display = 'none';
-        if (monacoEl) monacoEl.style.display = 'none';
-        ta.style.display = 'block';
-        if (splitPane) splitPane.style.display = 'block';
-        if (bodyEl) bodyEl.classList.add('namu_split_active');
-        namu_trigger_live_preview();
     } else {
         vis.style.display = 'none';
-        if (splitPane) splitPane.style.display = 'none';
-        if (bodyEl) bodyEl.classList.remove('namu_split_active');
         if (get_select_editor() === 'monaco' && monacoEl) {
             monacoEl.style.display = 'block';
             ta.style.display = 'none';
@@ -963,6 +974,10 @@ function namu_set_mode(mode) {
             ta.style.display = 'block';
             if (monacoEl) monacoEl.style.display = 'none';
         }
+    }
+
+    if (namu_live_open) {
+        namu_trigger_live_preview();
     }
 }
 

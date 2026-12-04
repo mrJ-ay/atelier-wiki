@@ -286,7 +286,7 @@ func Get_redirect_target(data string) (string, bool) {
 }
 
 func Cache_v() string {
-	return ".cache_v301"
+	return ".cache_v302"
 }
 
 func Get_wiki_css(data []any, cookies string) []any {
@@ -668,8 +668,8 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 	namu_mode_tabs := `
         <div class="namu_mode_tabs">
             <button type="button" class="namu_mode_tab active" data-mode="visual" onclick="namu_set_mode('visual');">✨ 비주얼 편집</button>
-            <button type="button" class="namu_mode_tab" data-mode="split" onclick="namu_set_mode('split');">⚡ 실시간 분할</button>
             <button type="button" class="namu_mode_tab" data-mode="raw" onclick="namu_set_mode('raw');">&lt;/&gt; RAW 편집</button>
+            <button type="button" id="namu_live_toggle_btn" class="namu_mode_tab" onclick="namu_toggle_live_preview();">👁️ 실시간 확인</button>
         </div>
     `
 
