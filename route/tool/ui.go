@@ -665,23 +665,32 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 		markup_select_html = `<span class="namu_select_wrap">` + Get_markup_select_ui(db, config, doc_name, "", `id="opennamu_editor_markup" class="namu_compact_select" onclick="opennamu_do_sync_monaco_markup();"`, "disabled") + `</span>`
 	}
 
+	namu_mode_tabs := `
+        <div class="namu_mode_tabs">
+            <button type="button" class="namu_mode_tab active" data-mode="visual" onclick="namu_set_mode('visual');">✨ 비주얼 편집</button>
+            <button type="button" class="namu_mode_tab" data-mode="split" onclick="namu_set_mode('split');">⚡ 실시간 분할</button>
+            <button type="button" class="namu_mode_tab" data-mode="raw" onclick="namu_set_mode('raw');">&lt;/&gt; RAW 편집</button>
+        </div>
+    `
+
 	namu_toolbar := `
         <div class="namu_format_toolbar">
-            <button type="button" class="namu_tool_btn" title="굵게" onclick="namu_wrap_selection('\'\'\'', '\'\'\'', '굵은 글씨');"><b>B</b></button>
-            <button type="button" class="namu_tool_btn" title="기울임" onclick="namu_wrap_selection('\'\'', '\'\'', '기울인 글씨');"><i>I</i></button>
-            <button type="button" class="namu_tool_btn" title="취소선" onclick="namu_wrap_selection('--', '--', '취소선');"><s>S</s></button>
-            <button type="button" class="namu_tool_btn" title="밑줄" onclick="namu_wrap_selection('__', '__', '밑줄');"><u>U</u></button>
+            <button type="button" class="namu_tool_btn" title="굵게" onclick="namu_toolbar_action('bold');"><b>B</b></button>
+            <button type="button" class="namu_tool_btn" title="기울임" onclick="namu_toolbar_action('italic');"><i>I</i></button>
+            <button type="button" class="namu_tool_btn" title="취소선" onclick="namu_toolbar_action('strike');"><s>S</s></button>
+            <button type="button" class="namu_tool_btn" title="밑줄" onclick="namu_toolbar_action('underline');"><u>U</u></button>
             <span class="namu_tool_sep"></span>
-            <button type="button" class="namu_tool_btn" title="문단 제목" onclick="namu_wrap_selection('== ', ' ==\n', '문단 제목');">H2</button>
-            <button type="button" class="namu_tool_btn" title="하위 문단" onclick="namu_wrap_selection('=== ', ' ===\n', '하위 문단');">H3</button>
-            <button type="button" class="namu_tool_btn" title="문서 링크" onclick="namu_wrap_selection('[[', ']]', '문서명');">[[링크]]</button>
-            <button type="button" class="namu_tool_btn" title="각주" onclick="namu_wrap_selection('[* ', ']', '각주 내용');">[각주]</button>
+            <button type="button" class="namu_tool_btn" title="본문" onclick="namu_toolbar_action('p');">본문</button>
+            <button type="button" class="namu_tool_btn" title="큰 문단 제목" onclick="namu_toolbar_action('h2');">H2</button>
+            <button type="button" class="namu_tool_btn" title="작은 문단 제목" onclick="namu_toolbar_action('h3');">H3</button>
+            <button type="button" class="namu_tool_btn" title="문서 링크" onclick="namu_toolbar_action('link');">🔗 링크</button>
+            <button type="button" class="namu_tool_btn" title="각주" onclick="namu_toolbar_action('footnote');">📌 각주</button>
             <span class="namu_tool_sep"></span>
-            <button type="button" class="namu_tool_btn" title="표 삽입" onclick="do_insert_data('||<tablebordercolor=#00a495> 항목1 || 항목2 ||\n|| 내용1 || 내용2 ||\n');">표</button>
-            <button type="button" class="namu_tool_btn" title="접기 문법" onclick="namu_wrap_selection('{{{#!folding [ 펼치기 · 접기 ]\n', '\n}}}\n', '숨길 내용');">접기</button>
-            <button type="button" class="namu_tool_btn" title="코드 블록" onclick="namu_wrap_selection('{{{\n', '\n}}}\n', '코드');">코드</button>
-            <button type="button" class="namu_tool_btn" title="인용구" onclick="namu_wrap_selection('> ', '\n', '인용 내용');">인용</button>
-            <button type="button" class="namu_tool_btn" title="구분선" onclick="do_insert_data('\n----\n');">―</button>
+            <button type="button" class="namu_tool_btn" title="글머리 목록" onclick="namu_toolbar_action('ul');">• 목록</button>
+            <button type="button" class="namu_tool_btn" title="표 삽입" onclick="namu_toolbar_action('table');">📊 표</button>
+            <button type="button" class="namu_tool_btn" title="코드 블록" onclick="namu_toolbar_action('code');">💻 코드</button>
+            <button type="button" class="namu_tool_btn" title="인용구" onclick="namu_toolbar_action('quote');">❝ 인용</button>
+            <button type="button" class="namu_tool_btn" title="구분선" onclick="namu_toolbar_action('hr');">―</button>
         </div>
     `
 
@@ -691,12 +700,12 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
 	}
 
 	out_field := Get_captcha_ui(db, config) + Get_IP_warning_ui(db, config) + add_on
-	preview_buttons := `<button class="__ON_BUTTON__ namu_btn_secondary" id="opennamu_preview_button" type="button" onclick="opennamu_do_editor_preview();">` + Get_language(db, "preview", true) + `</button>`
+	preview_buttons := `<button class="__ON_BUTTON__ namu_btn_secondary" id="opennamu_preview_button" type="button" onclick="namu_sync_visual_to_textarea(); opennamu_do_editor_preview();">` + Get_language(db, "preview", true) + `</button>`
 	preview_area := `<hr class="main_hr">
         <div id="opennamu_preview_area"></div>`
-	save_button := `<button class="__ON_BUTTON__ namu_btn_primary" id="opennamu_save_button" type="submit" onclick="do_stop_exit_release();">` + Get_language(db, "send", true) + `</button>`
+	save_button := `<button class="__ON_BUTTON__ namu_btn_primary" id="opennamu_save_button" type="submit" onclick="namu_sync_visual_to_textarea(); do_stop_exit_release();">` + Get_language(db, "send", true) + `</button>`
 	if do_type == "edit" {
-		preview_buttons = `<button class="__ON_BUTTON__ namu_btn_secondary" type="submit" name="preview" value="normal" onclick="do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_normal", true) + `</button> <button class="__ON_BUTTON__ namu_btn_secondary" type="submit" name="preview" value="dark" onclick="do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_dark", true) + `</button>`
+		preview_buttons = `<button class="__ON_BUTTON__ namu_btn_secondary" type="submit" name="preview" value="normal" onclick="namu_sync_visual_to_textarea(); do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_normal", true) + `</button> <button class="__ON_BUTTON__ namu_btn_secondary" type="submit" name="preview" value="dark" onclick="namu_sync_visual_to_textarea(); do_stop_exit_release(); do_sync_monaco_and_textarea();">` + Get_language(db, "preview_dark", true) + `</button>`
 		preview_area = ""
 	}
 	action_ui := `<div class="namu_editor_actions">` + preview_buttons + ` ` + save_button + `</div>`
@@ -708,8 +717,9 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
         <div class="namu_editor_shell">
             <div class="namu_editor_header">
                 <div class="namu_editor_meta_bar">
-                    ` + monaco_editor_top + `
+                    ` + namu_mode_tabs + `
                     <div class="namu_editor_meta_right">
+                        ` + monaco_editor_top + `
                         ` + editor_select_html + `
                         ` + markup_select_html + `
                     </div>
@@ -724,8 +734,13 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
             ` + editor_top + `
 
             <div class="namu_editor_body">
+                <div id="namu_visual_editor" class="namu_visual_editor" contenteditable="true" data-placeholder="여기에 바로 글을 작성하세요! (위 버튼으로 굵게, 문단, 표, 링크를 코드 없이 넣을 수 있습니다)"></div>
                 <div id="opennamu_monaco_editor" class="` + textarea_size + `" ` + editor_display[1] + `></div>
                 <textarea id="opennamu_edit_textarea" class="` + textarea_size + ` __ON_TEXTAREA__" ` + editor_display[0] + ` name="content" placeholder="` + HTML_escape(help_text) + `">` + HTML_escape(data) + `</textarea>
+                <div id="namu_live_preview_pane" class="namu_live_preview_pane" style="display: none;">
+                    <div class="namu_live_preview_badge">⚡ 실시간 미리보기</div>
+                    <div id="namu_live_preview_content" class="namu_live_preview_content"></div>
+                </div>
             </div>
         </div>
 
@@ -740,6 +755,7 @@ func Get_editor_ui(db *sql.DB, config Config, data string, do_type string, add_o
                 do_paste_image();
                 do_monaco_init("` + monaco_theme + `");
                 opennnamu_do_user_editor();
+                namu_init_visual_editor();
             });
         </script>
 

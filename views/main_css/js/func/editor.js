@@ -512,3 +512,388 @@ function opennnamu_do_user_editor() {
         }
     });
 }
+
+/* =========================================================
+   Namuwiki Visual WYSIWYG & Live Split Preview Engine
+   ========================================================= */
+let namu_editor_mode = 'visual';
+let namu_live_timer = null;
+
+function namu_escape_html(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function namu_inline_to_html(line) {
+    let out = namu_escape_html(line);
+    // Bold '''...'''
+    out = out.replace(/'''(.+?)'''/g, '<b>$1</b>');
+    // Italic ''...''
+    out = out.replace(/''(.+?)''/g, '<i>$1</i>');
+    // Strike --...--
+    out = out.replace(/--(.+?)--/g, '<s>$1</s>');
+    // Underline __...__
+    out = out.replace(/__(.+?)__/g, '<u>$1</u>');
+    // Wiki links [[target|label]] or [[target]]
+    out = out.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '<a class="namu_vis_link" data-wiki-link="$1" href="javascript:void(0)">$2</a>');
+    out = out.replace(/\[\[([^\]]+)\]\]/g, '<a class="namu_vis_link" data-wiki-link="$1" href="javascript:void(0)">$1</a>');
+    // Footnotes [* text]
+    out = out.replace(/\[\*\s*([^\]]+)\]/g, '<sup class="namu_vis_fn" data-fn="$1">[각주]</sup>');
+    return out;
+}
+
+function namu_markup_to_html(markup) {
+    if (!markup) return '<p><br></p>';
+    const lines = markup.replace(/\r\n/g, '\n').split('\n');
+    const html = [];
+    let i = 0;
+
+    while (i < lines.length) {
+        const line = lines[i];
+
+        // Code block {{{ ... }}}
+        if (line.trim() === '{{{') {
+            const codeLines = [];
+            i++;
+            while (i < lines.length && lines[i].trim() !== '}}}') {
+                codeLines.push(namu_escape_html(lines[i]));
+                i++;
+            }
+            html.push('<pre class="namu_vis_code">' + codeLines.join('\n') + '</pre>');
+            i++;
+            continue;
+        }
+
+        // Table || ... ||
+        if (/^\s*\|\|/.test(line)) {
+            const rows = [];
+            while (i < lines.length && /^\s*\|\|/.test(lines[i])) {
+                const rawCells = lines[i].trim().replace(/^\|\|/, '').replace(/\|\|$/, '').split('||');
+                rows.push(rawCells);
+                i++;
+            }
+            let tHtml = '<table class="namu_vis_table"><tbody>';
+            rows.forEach((cells, rIdx) => {
+                tHtml += '<tr>';
+                cells.forEach((cell) => {
+                    const tag = rIdx === 0 ? 'th' : 'td';
+                    const cleaned = cell.replace(/^<[^>]+>\s*/, '').trim();
+                    tHtml += `<${tag}>${namu_inline_to_html(cleaned) || '<br>'}</${tag}>`;
+                });
+                tHtml += '</tr>';
+            });
+            tHtml += '</tbody></table>';
+            html.push(tHtml);
+            continue;
+        }
+
+        // Unordered list ( * item)
+        if (/^\s*\*\s+/.test(line)) {
+            const items = [];
+            while (i < lines.length && /^\s*\*\s+/.test(lines[i])) {
+                items.push('<li>' + namu_inline_to_html(lines[i].replace(/^\s*\*\s+/, '')) + '</li>');
+                i++;
+            }
+            html.push('<ul>' + items.join('') + '</ul>');
+            continue;
+        }
+
+        // Horizontal rule ----
+        if (/^-{4,}\s*$/.test(line)) {
+            html.push('<hr>');
+            i++;
+            continue;
+        }
+
+        // Headings == ... ==, === ... ===
+        const h3Match = line.match(/^===\s*(.+?)\s*===\s*$/);
+        if (h3Match) {
+            html.push('<h3>' + namu_inline_to_html(h3Match[1]) + '</h3>');
+            i++;
+            continue;
+        }
+        const h2Match = line.match(/^==\s*(.+?)\s*==\s*$/);
+        if (h2Match) {
+            html.push('<h2>' + namu_inline_to_html(h2Match[1]) + '</h2>');
+            i++;
+            continue;
+        }
+
+        // Blockquote > ...
+        if (/^>\s?/.test(line)) {
+            html.push('<blockquote>' + namu_inline_to_html(line.replace(/^>\s?/, '')) + '</blockquote>');
+            i++;
+            continue;
+        }
+
+        if (line.trim() === '') {
+            html.push('<p><br></p>');
+        } else {
+            html.push('<p>' + namu_inline_to_html(line) + '</p>');
+        }
+        i++;
+    }
+
+    return html.join('');
+}
+
+function namu_node_to_inline(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+        return node.textContent;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+    const tag = node.tagName.toUpperCase();
+    if (tag === 'BR') return '';
+
+    if (tag === 'A' && node.dataset.wikiLink) {
+        const target = node.dataset.wikiLink;
+        const label = node.textContent.trim();
+        return target === label || !label ? `[[${target}]]` : `[[${target}|${label}]]`;
+    }
+    if (tag === 'SUP' && node.dataset.fn) {
+        return `[* ${node.dataset.fn}]`;
+    }
+
+    let inner = '';
+    node.childNodes.forEach((c) => { inner += namu_node_to_inline(c); });
+
+    if (tag === 'B' || tag === 'STRONG') return inner ? `'''${inner}'''` : '';
+    if (tag === 'I' || tag === 'EM') return inner ? `''${inner}''` : '';
+    if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') return inner ? `--${inner}--` : '';
+    if (tag === 'U') return inner ? `__${inner}__` : '';
+    return inner;
+}
+
+function namu_html_to_markup(root) {
+    if (!root) return '';
+    const lines = [];
+
+    root.childNodes.forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+            const txt = node.textContent.trim();
+            if (txt) lines.push(txt);
+            return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+        const tag = node.tagName.toUpperCase();
+        if (tag === 'H2') {
+            const txt = namu_node_to_inline(node).trim();
+            if (txt) lines.push(`== ${txt} ==`);
+        } else if (tag === 'H3') {
+            const txt = namu_node_to_inline(node).trim();
+            if (txt) lines.push(`=== ${txt} ===`);
+        } else if (tag === 'HR') {
+            lines.push('----');
+        } else if (tag === 'BLOCKQUOTE') {
+            const txt = namu_node_to_inline(node).trim();
+            lines.push(`> ${txt}`);
+        } else if (tag === 'PRE') {
+            lines.push('{{{');
+            lines.push(node.textContent.replace(/\n$/, ''));
+            lines.push('}}}');
+        } else if (tag === 'UL' || tag === 'OL') {
+            node.querySelectorAll(':scope > li').forEach((li) => {
+                lines.push(` * ${namu_node_to_inline(li).trim()}`);
+            });
+        } else if (tag === 'TABLE') {
+            node.querySelectorAll('tr').forEach((tr) => {
+                const cells = [];
+                tr.querySelectorAll('th, td').forEach((cell) => {
+                    cells.push(namu_node_to_inline(cell).trim());
+                });
+                if (cells.length) lines.push(`|| ${cells.join(' || ')} ||`);
+            });
+        } else {
+            const txt = namu_node_to_inline(node);
+            lines.push(txt);
+        }
+    });
+
+    return lines.join('\n');
+}
+
+function namu_sync_visual_to_textarea() {
+    if (namu_editor_mode !== 'visual') return;
+    const vis = document.getElementById('namu_visual_editor');
+    const ta = document.getElementById('opennamu_edit_textarea');
+    if (!vis || !ta) return;
+    ta.value = namu_html_to_markup(vis);
+}
+
+function namu_trigger_live_preview() {
+    if (namu_editor_mode !== 'split') return;
+    clearTimeout(namu_live_timer);
+    namu_live_timer = setTimeout(function () {
+        const ta = document.getElementById('opennamu_edit_textarea');
+        const preview = document.getElementById('namu_live_preview_content');
+        const docName = document.getElementById('opennamu_editor_doc_name');
+        if (!ta || !preview) return;
+
+        const body = new URLSearchParams({
+            name: docName ? docName.value : 'test',
+            data: ta.value,
+            option: '',
+        });
+        fetch('/api/render', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body,
+        }).then(r => r.json()).then(res => {
+            preview.innerHTML = res.data || '<p style="opacity:0.5">미리보기 내용이 없습니다.</p>';
+        }).catch(() => {});
+    }, 300);
+}
+
+function namu_set_mode(mode) {
+    const vis = document.getElementById('namu_visual_editor');
+    const ta = document.getElementById('opennamu_edit_textarea');
+    const monacoEl = document.getElementById('opennamu_monaco_editor');
+    const splitPane = document.getElementById('namu_live_preview_pane');
+    const bodyEl = document.querySelector('.namu_editor_body');
+    if (!vis || !ta) return;
+
+    // Sync out from previous mode
+    if (namu_editor_mode === 'visual') {
+        ta.value = namu_html_to_markup(vis);
+    } else if (namu_editor_mode === 'raw') {
+        do_sync_monaco_and_textarea();
+    }
+
+    namu_editor_mode = mode;
+
+    // Update tab active styles
+    document.querySelectorAll('.namu_mode_tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+
+    if (mode === 'visual') {
+        vis.innerHTML = namu_markup_to_html(ta.value);
+        vis.style.display = 'block';
+        ta.style.display = 'none';
+        if (monacoEl) monacoEl.style.display = 'none';
+        if (splitPane) splitPane.style.display = 'none';
+        if (bodyEl) bodyEl.classList.remove('namu_split_active');
+    } else if (mode === 'split') {
+        vis.style.display = 'none';
+        if (monacoEl) monacoEl.style.display = 'none';
+        ta.style.display = 'block';
+        if (splitPane) splitPane.style.display = 'block';
+        if (bodyEl) bodyEl.classList.add('namu_split_active');
+        namu_trigger_live_preview();
+    } else {
+        vis.style.display = 'none';
+        if (splitPane) splitPane.style.display = 'none';
+        if (bodyEl) bodyEl.classList.remove('namu_split_active');
+        if (get_select_editor() === 'monaco' && monacoEl) {
+            monacoEl.style.display = 'block';
+            ta.style.display = 'none';
+            do_textarea_to_monaco(ta.value);
+        } else {
+            ta.style.display = 'block';
+            if (monacoEl) monacoEl.style.display = 'none';
+        }
+    }
+}
+
+function namu_toolbar_action(action) {
+    if (namu_editor_mode === 'visual') {
+        const vis = document.getElementById('namu_visual_editor');
+        if (!vis) return;
+        vis.focus();
+
+        if (action === 'bold') document.execCommand('bold');
+        else if (action === 'italic') document.execCommand('italic');
+        else if (action === 'strike') document.execCommand('strikeThrough');
+        else if (action === 'underline') document.execCommand('underline');
+        else if (action === 'h2') document.execCommand('formatBlock', false, 'H2');
+        else if (action === 'h3') document.execCommand('formatBlock', false, 'H3');
+        else if (action === 'p') document.execCommand('formatBlock', false, 'P');
+        else if (action === 'ul') document.execCommand('insertUnorderedList');
+        else if (action === 'quote') document.execCommand('formatBlock', false, 'BLOCKQUOTE');
+        else if (action === 'hr') document.execCommand('insertHorizontalRule');
+        else if (action === 'link') {
+            const doc = prompt('연결할 문서 이름을 입력하세요 (예: 서울)');
+            if (!doc) return;
+            const sel = window.getSelection().toString().trim() || doc;
+            document.execCommand('insertHTML', false, `<a class="namu_vis_link" data-wiki-link="${namu_escape_html(doc)}" href="javascript:void(0)">${namu_escape_html(sel)}</a>`);
+        } else if (action === 'footnote') {
+            const fn = prompt('각주 내용을 입력하세요');
+            if (!fn) return;
+            document.execCommand('insertHTML', false, `<sup class="namu_vis_fn" data-fn="${namu_escape_html(fn)}">[각주]</sup>`);
+        } else if (action === 'table') {
+            const size = prompt('표 크기를 입력하세요 (행x열, 예: 3x2)', '3x2');
+            if (!size) return;
+            const parts = size.toLowerCase().split('x');
+            const rows = Math.max(1, Math.min(12, parseInt(parts[0], 10) || 3));
+            const cols = Math.max(1, Math.min(8, parseInt(parts[1], 10) || 2));
+            let html = '<table class="namu_vis_table"><tbody>';
+            for (let r = 0; r < rows; r++) {
+                html += '<tr>';
+                for (let c = 0; c < cols; c++) {
+                    html += r === 0 ? `<th>제목 ${c + 1}</th>` : `<td>내용</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table><p><br></p>';
+            document.execCommand('insertHTML', false, html);
+        } else if (action === 'code') {
+            document.execCommand('insertHTML', false, '<pre class="namu_vis_code">코드를 입력하세요</pre><p><br></p>');
+        }
+        namu_sync_visual_to_textarea();
+        return;
+    }
+
+    // Split / RAW mode fallback
+    if (action === 'bold') namu_wrap_selection("'''", "'''", '굵은 글씨');
+    else if (action === 'italic') namu_wrap_selection("''", "''", '기울인 글씨');
+    else if (action === 'strike') namu_wrap_selection('--', '--', '취소선');
+    else if (action === 'underline') namu_wrap_selection('__', '__', '밑줄');
+    else if (action === 'h2') namu_wrap_selection('== ', ' ==\n', '문단 제목');
+    else if (action === 'h3') namu_wrap_selection('=== ', ' ===\n', '하위 문단');
+    else if (action === 'p') namu_wrap_selection('', '\n', '');
+    else if (action === 'ul') namu_wrap_selection(' * ', '\n', '목록 항목');
+    else if (action === 'quote') namu_wrap_selection('> ', '\n', '인용 내용');
+    else if (action === 'hr') do_insert_data('\n----\n');
+    else if (action === 'link') {
+        const doc = prompt('연결할 문서 이름을 입력하세요 (예: 서울)');
+        if (doc) namu_wrap_selection(`[[${doc}|`, ']]', doc);
+    } else if (action === 'footnote') {
+        const fn = prompt('각주 내용을 입력하세요');
+        if (fn) do_insert_data(`[* ${fn}]`);
+    } else if (action === 'table') {
+        do_insert_data('||<tablebordercolor=#00a495> 제목1 || 제목2 ||\n|| 내용1 || 내용2 ||\n');
+    } else if (action === 'code') {
+        namu_wrap_selection('{{{\n', '\n}}}\n', '코드');
+    }
+    namu_trigger_live_preview();
+}
+
+function namu_init_visual_editor() {
+    const vis = document.getElementById('namu_visual_editor');
+    const ta = document.getElementById('opennamu_edit_textarea');
+    if (!vis || !ta) return;
+
+    vis.addEventListener('input', function () {
+        namu_sync_visual_to_textarea();
+    });
+
+    ta.addEventListener('input', function () {
+        namu_trigger_live_preview();
+    });
+
+    const form = ta.closest('form');
+    if (form) {
+        form.addEventListener('submit', function () {
+            namu_sync_visual_to_textarea();
+        });
+    }
+
+    // Start in intuitive Visual WYSIWYG mode by default
+    namu_set_mode('visual');
+}
+
