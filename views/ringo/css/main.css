@@ -1206,16 +1206,18 @@ header#main button.search_button#search:hover {
 }
 
 .namu_visual_editor table.namu_vis_table {
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     border-collapse: collapse;
-    margin: 12px 0;
+    margin: 10px 0;
+    font-size: 14px;
 }
 
 .namu_visual_editor table.namu_vis_table th,
 .namu_visual_editor table.namu_vis_table td {
     border: 1px solid var(--namu-border);
-    padding: 8px 10px;
-    min-width: 60px;
+    padding: 6px 10px;
+    min-width: 48px;
 }
 
 .namu_visual_editor table.namu_vis_table th {

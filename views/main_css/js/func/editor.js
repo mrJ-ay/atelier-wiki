@@ -657,18 +657,44 @@ function namu_markup_to_html(markup) {
                 rows.push(rawCells);
                 i++;
             }
-            let tHtml = '<table class="namu_vis_table"><tbody>';
-            rows.forEach((cells, rIdx) => {
+
+            // Detect table-level attributes from first cell if present
+            let tableStyle = '';
+            if (rows[0] && rows[0][0]) {
+                const firstAttrs = (rows[0][0].match(/^((?:\s*<[^>]+>)+)/) || ['', ''])[1];
+                const tw = firstAttrs.match(/<tablewidth=([^>]+)>/i);
+                if (tw) tableStyle += `width:${tw[1].trim()};`;
+                const ta = firstAttrs.match(/<tablealign=([^>]+)>/i);
+                if (ta) {
+                    const align = ta[1].trim().toLowerCase();
+                    if (align === 'right') tableStyle += 'float:right;margin:4px 0 12px 16px;';
+                    else if (align === 'center') tableStyle += 'margin:12px auto;';
+                }
+                const tbc = firstAttrs.match(/<tablebordercolor=([^>]+)>/i);
+                if (tbc) tableStyle += `border-color:${tbc[1].trim()};`;
+            }
+
+            let tHtml = `<table class="namu_vis_table"${tableStyle ? ` style="${tableStyle}"` : ''}><tbody>`;
+            rows.forEach((cells) => {
                 tHtml += '<tr>';
                 cells.forEach((cell) => {
-                    const tag = rIdx === 0 ? 'th' : 'td';
                     const attrMatch = cell.match(/^((?:\s*<[^>]+>)+)\s*([\s\S]*)$/);
                     const attrs = attrMatch ? attrMatch[1].trim() : '';
                     const content = attrMatch ? attrMatch[2].trim() : cell.trim();
-                    const style = attrs ? namu_extract_cell_style(attrs) : '';
+
+                    let spanAttrs = '';
+                    const colMatch = attrs.match(/<-(\d+)>/);
+                    if (colMatch) spanAttrs += ` colspan="${colMatch[1]}"`;
+                    const rowMatch = attrs.match(/<\|(\d+)>/);
+                    if (rowMatch) spanAttrs += ` rowspan="${rowMatch[1]}"`;
+
+                    let style = attrs ? namu_extract_cell_style(attrs) : '';
+                    const wMatch = attrs.match(/<width=([^>]+)>/i);
+                    if (wMatch) style += `width:${wMatch[1].trim()};`;
+
                     const attrData = attrs ? ` data-cell-attrs="${namu_escape_html(attrs)}"` : '';
                     const styleAttr = style ? ` style="${style}"` : '';
-                    tHtml += `<${tag}${attrData}${styleAttr}>${namu_inline_to_html(content) || '<br>'}</${tag}>`;
+                    tHtml += `<td${spanAttrs}${attrData}${styleAttr}>${namu_inline_to_html(content) || '<br>'}</td>`;
                 });
                 tHtml += '</tr>';
             });
