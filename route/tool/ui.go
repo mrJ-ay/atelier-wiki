@@ -286,7 +286,7 @@ func Get_redirect_target(data string) (string, bool) {
 }
 
 func Cache_v() string {
-	return ".cache_v302"
+	return ".cache_v303"
 }
 
 func Get_wiki_css(data []any, cookies string) []any {

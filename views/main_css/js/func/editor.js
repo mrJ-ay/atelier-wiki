@@ -516,7 +516,7 @@ function opennnamu_do_user_editor() {
 /* =========================================================
    Namuwiki Visual WYSIWYG & Live Split Preview Engine
    ========================================================= */
-let namu_editor_mode = 'visual';
+let namu_editor_mode = null;
 let namu_live_timer = null;
 
 function namu_escape_html(str) {
@@ -940,6 +940,7 @@ function namu_toggle_live_preview() {
 }
 
 function namu_set_mode(mode) {
+    if (namu_editor_mode === mode) return;
     const vis = document.getElementById('namu_visual_editor');
     const ta = document.getElementById('opennamu_edit_textarea');
     const monacoEl = document.getElementById('opennamu_monaco_editor');
